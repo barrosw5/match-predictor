@@ -28,6 +28,8 @@ the forecasts, together with a **public, tamper-proof track record of every pred
   information available before kick-off; a unit test changes a match's score and asserts its features don't move.
 - **Validated out of sample.** Walk-forward validation over 23,301 matches (2023/24 to 2025/26, leagues, cups and UEFA) matches the
   bookmakers' accuracy and clearly beats Elo-only and base-rate baselines (results below).
+- **Live scores.** While matches are played, the visitor's browser reads the score from ESPN and shows it next to
+  the forecast, refreshing every 30 seconds. It is display only: forecasts are made before kick-off and never see it.
 - **Model vs bookmakers, match by match.** Every fixture and result shows the model's pick next to the bookmakers'
   favourite; the track record counts who was right when they disagreed.
 - **Full score distribution.** Poisson goal models give the correct-score grid, expected goals, both-teams-to-score and

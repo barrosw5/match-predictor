@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { CompetitionTag, SourceTag, Verdict } from "@/components/badges";
 import { FormPills } from "@/components/form-pills";
 import { LastStartingXI, MatchLineups } from "@/components/lineups";
+import { LiveScoreboard } from "@/components/live-score";
 import { MatchStats } from "@/components/match-stats";
 import { RecentGames } from "@/components/recent-games";
 import { OddsCalculator } from "@/components/odds-calculator";
@@ -94,23 +95,29 @@ export default async function MatchPage({ params }: PageProps<"/match/[id]">) {
           <TeamBlock team={match.home} form={homeForm} align="left" />
           <div className="tnum max-w-[5.5rem] text-center sm:max-w-none">
             {result ? (
-              <div className="figure whitespace-nowrap text-5xl sm:text-8xl">
-                {result.score.home}
-                <span className="px-1 text-ink-3 sm:px-2">–</span>
-                {result.score.away}
-              </div>
+              <>
+                <div className="figure whitespace-nowrap text-5xl sm:text-8xl">
+                  {result.score.home}
+                  <span className="px-1 text-ink-3 sm:px-2">–</span>
+                  {result.score.away}
+                </div>
+                <div className="mt-1 text-xs text-ink-2">
+                  <T en="full time" pt="final" />
+                </div>
+              </>
             ) : (
-              <div className="text-lg text-ink-3">vs</div>
+              <LiveScoreboard
+                match={{
+                  id: match.id,
+                  competition: match.competition.code,
+                  kickoff: match.kickoff,
+                  homeId: match.home.logo,
+                  awayId: match.away.logo,
+                  time: formatTime(match.kickoff),
+                }}
+                awaiting={(match as Fixture).status === "awaiting_result"}
+              />
             )}
-            <div className="mt-1 text-xs text-ink-2">
-              {result ? (
-                <T en="full time" pt="final" />
-              ) : (match as Fixture).status === "awaiting_result" ? (
-                <T en="awaiting result" pt="a aguardar resultado" />
-              ) : (
-                <T en={`kick-off ${formatTime(match.kickoff)}`} pt={`início ${formatTime(match.kickoff)}`} />
-              )}
-            </div>
           </div>
           <TeamBlock team={match.away} form={awayForm} align="right" />
         </div>

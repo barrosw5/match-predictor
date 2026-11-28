@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-
 import { competitionLabel, countryName, tr } from "@/lib/i18n";
 import { useLang } from "@/lib/use-lang";
 
+import { Dropdown } from "./dropdown";
 import { ThemedLogo } from "./team-logo";
 
 export type PickerCompetition = { code: string; country: string; logo?: string | null };
@@ -19,81 +18,33 @@ export function CompetitionLogo({ src: raw, size = 16 }: { src?: string | null; 
   );
 }
 
-/** Competition filter with logos (a native <select> cannot show images). */
+/** Competition menu with logos, by default with an "every competition" choice. */
 export function CompetitionPicker({
   competitions,
   value,
   onChange,
   className = "",
+  allowAll = true,
 }: {
   competitions: PickerCompetition[];
   value: string;
   onChange: (code: string) => void;
   className?: string;
+  allowAll?: boolean;
 }) {
   const lang = useLang();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const selected = competitions.find((c) => c.code === value);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
-
-  const label = (c: PickerCompetition) => `${countryName(c.country, lang)} · ${competitionLabel(c.code, lang)}`;
-  const pick = (code: string) => {
-    onChange(code);
-    setOpen(false);
-  };
-
+  const options = competitions.map((c) => ({
+    value: c.code,
+    label: `${countryName(c.country, lang)} · ${competitionLabel(c.code, lang)}`,
+    icon: <CompetitionLogo src={c.logo} />,
+  }));
   return (
-    <div ref={ref} className={`relative ${className}`}>
-      <button
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className="control flex w-full min-w-0 items-center gap-2 text-left sm:min-w-56"
-      >
-        {selected ? <CompetitionLogo src={selected.logo} /> : null}
-        <span className="flex-1 truncate">{selected ? label(selected) : tr(lang, "Every competition", "Todas as competições")}</span>
-        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className={`text-ink-3 transition-transform ${open ? "rotate-180" : ""}`}>
-          <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-      </button>
-      {open && (
-        <ul role="listbox" className="pop-in absolute left-0 z-40 mt-1 max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded border border-line bg-surface p-1 shadow-lg">
-          <li>
-            <button type="button" role="option" aria-selected={!value} onClick={() => pick("")} className={`flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-sm hover:bg-surface-2 sm:py-1 ${!value ? "font-medium" : ""}`}>
-              <span className="inline-block h-4 w-4" />
-              {tr(lang, "Every competition", "Todas as competições")}
-            </button>
-          </li>
-          {competitions.map((c) => (
-            <li key={c.code}>
-              <button
-                type="button"
-                role="option"
-                aria-selected={c.code === value}
-                onClick={() => pick(c.code)}
-                className={`flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-sm hover:bg-surface-2 sm:py-1 ${c.code === value ? "font-medium" : ""}`}
-              >
-                <CompetitionLogo src={c.logo} />
-                <span className="truncate">{label(c)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <Dropdown
+      label={tr(lang, "Competition", "Competição")}
+      className={`sm:min-w-56 ${className}`}
+      options={allowAll ? [{ value: "", label: tr(lang, "Every competition", "Todas as competições"), icon: null }, ...options] : options}
+      value={value}
+      onChange={onChange}
+    />
   );
 }

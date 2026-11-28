@@ -3,15 +3,14 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { competitionLabel, countryName, T, tr } from "@/lib/i18n";
+import { T, tr } from "@/lib/i18n";
 import type { Leader, PlayersData } from "@/lib/types";
 import { useLang } from "@/lib/use-lang";
 
+import { CompetitionPicker, type PickerCompetition } from "./competition-picker";
 import { TeamLogo } from "./team-logo";
 
-type Competition = { code: string; country: string };
-
-export function PlayersView({ data, competitions }: { data: PlayersData; competitions: Competition[] }) {
+export function PlayersView({ data, competitions }: { data: PlayersData; competitions: PickerCompetition[] }) {
   const lang = useLang();
   const available = competitions.filter((c) => data.competitions[c.code]);
   const [code, setCode] = useState(available.find((c) => c.code === "P1")?.code ?? available[0]?.code ?? "");
@@ -27,18 +26,13 @@ export function PlayersView({ data, competitions }: { data: PlayersData; competi
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <select
-          aria-label={tr(lang, "Competition", "Competição")}
+        <CompetitionPicker
+          allowAll={false}
+          className="w-full sm:w-auto"
+          competitions={available}
           value={code}
-          onChange={(e) => setCode(e.target.value)}
-          className="control"
-        >
-          {available.map((c) => (
-            <option key={c.code} value={c.code}>
-              {countryName(c.country, lang)} · {competitionLabel(c.code, lang)}
-            </option>
-          ))}
-        </select>
+          onChange={setCode}
+        />
         {comp.season && <span className="text-sm text-ink-3">{comp.season}</span>}
       </div>
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">

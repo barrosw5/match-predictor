@@ -9,6 +9,7 @@ import { teamSlug } from "@/lib/slug";
 import type { RankingClub } from "@/lib/types";
 import { useLang } from "@/lib/use-lang";
 
+import { Dropdown } from "./dropdown";
 import { TeamLogo } from "./team-logo";
 import { Pager, Tabs } from "./ui";
 
@@ -90,22 +91,21 @@ export function RankingTable({ clubs, valueDate }: { clubs: RankingClub[]; value
           onChange={(p) => setPeriod(p as 7 | 30)}
         />
         <div className="flex w-full gap-2 pb-3 sm:ml-auto sm:w-auto sm:py-2">
-          <select
-            aria-label={tr(lang, "Country", "País")}
+          <Dropdown
+            label={tr(lang, "Country", "País")}
+            className="min-w-0 flex-1 sm:w-48 sm:flex-none"
+            options={[
+              { value: "", label: tr(lang, "Every country", "Todos os países") },
+              ...countries
+                .map((c) => ({ value: c, label: countryName(c, lang) }))
+                .sort((a, b) => a.label.localeCompare(b.label, lang)),
+            ]}
             value={country}
-            onChange={(e) => {
-              setCountry(e.target.value);
+            onChange={(c) => {
+              setCountry(c);
               setPage(0);
             }}
-            className="control min-w-0 flex-1 sm:flex-none"
-          >
-            <option value="">{tr(lang, "Every country", "Todos os países")}</option>
-            {countries.map((c) => (
-              <option key={c} value={c}>
-                {countryName(c, lang)}
-              </option>
-            ))}
-          </select>
+          />
           <input
             type="search"
             aria-label={tr(lang, "Search a club", "Procurar clube")}

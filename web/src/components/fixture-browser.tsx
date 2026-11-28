@@ -1,9 +1,10 @@
 "use client";
 
-import { memo, useDeferredValue, useMemo, useState } from "react";
+import { memo, useDeferredValue, useMemo, useState, useSyncExternalStore } from "react";
 
 import { dateKey } from "@/lib/format";
 import { competitionName, countryName, LocalDate, T, tr } from "@/lib/i18n";
+import { useLiveScores, type LiveScore } from "@/lib/live";
 import type { ListFixture } from "@/lib/types";
 import { useLang } from "@/lib/use-lang";
 
@@ -34,8 +35,16 @@ const PER_DAY = 24;
 
 type Day = { key: string; list: ListFixture[] };
 
-export function FixtureBrowser({ fixtures }: { fixtures: ListFixture[] }) {
+const never = () => () => {};
+
+export function FixtureBrowser({ fixtures, exportedDay }: { fixtures: ListFixture[]; exportedDay: string }) {
   const lang = useLang();
+  // The visitor's today (the export day while pre-rendering): the day opened first.
+  const today = useSyncExternalStore(
+    never,
+    () => dateKey(new Date().toISOString()),
+    () => exportedDay,
+  );
   const [group, setGroup] = useState("all");
   const [competition, setCompetition] = useState("");
   const [query, setQuery] = useState("");
@@ -82,7 +91,7 @@ export function FixtureBrowser({ fixtures }: { fixtures: ListFixture[] }) {
   const filtering = !!search.trim() || !!competition || group !== "all";
 
   return (
-    <section aria-label={tr(lang, "Upcoming fixtures", "Próximos jogos")}>
+    <section aria-label={tr(lang, "Fixtures", "Jogos")}>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line">
         <Tabs
           label={tr(lang, "Competitions", "Competições")}
@@ -118,7 +127,7 @@ export function FixtureBrowser({ fixtures }: { fixtures: ListFixture[] }) {
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
         <OutcomeLegend />
         <p className="tnum text-xs text-ink-3">
-          {total} <T en="matches" pt="jogos" />
+          <T en={count(total, "en")} pt={count(total, "pt")} />
           <span className="hidden sm:inline">
             {" · "}
             <T en="form: last 5, latest filled" pt="forma: últimos 5, o mais recente preenchido" />
@@ -133,10 +142,13 @@ export function FixtureBrowser({ fixtures }: { fixtures: ListFixture[] }) {
       )}
 
       {/* a new filter starts from the default open days again */}
-      <DayList key={`${group}|${competition}|${search.trim() ? "q" : ""}`} days={days} filtering={filtering} />
+      <DayList key={`${group}|${competition}|${search.trim() ? "q" : ""}`} days={days} filtering={filtering} today={today} />
     </section>
   );
 }
+
+const count = (n: number, lang: "en" | "pt") =>
+  lang === "pt" ? `${n} ${n === 1 ? "jogo" : "jogos"}` : `${n} ${n === 1 ? "match" : "matches"}`;
 
 const fold = (s: string) =>
   s
@@ -144,57 +156,100 @@ const fold = (s: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
 
-const DayList = memo(function DayList({ days, filtering }: { days: Day[]; filtering: boolean }) {
+const DayList = memo(function DayList({ days, filtering, today }: { days: Day[]; filtering: boolean; today: string }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [all, setAll] = useState<Record<string, boolean>>({});
-  // matches in the days above each one
-  const before = days.map((_, i) => days.slice(0, i).reduce((n, d) => n + d.list.length, 0));
+  const [earlier, setEarlier] = useState(false);
+  // Today, or the next day with matches; the last one when everything is in the past.
+  const upcoming = days.findIndex((d) => d.key >= today);
+  const first = upcoming < 0 ? days.length - 1 : upcoming;
+  // matches between the first open day and each later one
+  const before = days.map((_, i) => days.slice(first, i).reduce((n, d) => n + d.list.length, 0));
+
+  const view = days.map(({ key, list }, index) => ({
+    key,
+    list,
+    // By default one day is drawn; while filtering, enough days to fill a screen.
+    expanded: open[key] ?? (filtering ? index >= first && before[index] < PER_DAY : index === first),
+    shown: all[key] ? list : list.slice(0, PER_DAY),
+  }));
+
+  // Past days stay folded away so that today's matches come first.
+  const past = days.slice(0, first).reduce((n, d) => n + d.list.length, 0);
+  const listed = earlier ? view : view.slice(first);
+
+  // Only the matches on screen without a published result are looked up.
+  const scores = useLiveScores(
+    listed
+      .filter((d) => d.expanded)
+      .flatMap((d) => d.shown)
+      .filter((f) => !f.score)
+      .map((f) => ({
+        id: f.id,
+        competition: f.competition.code,
+        kickoff: f.kickoff,
+        homeId: f.home.logo,
+        awayId: f.away.logo,
+      })),
+  );
 
   return (
     <div>
-      {days.map(({ key, list }, index) => {
-        // By default only the first day is drawn; while filtering, enough days to fill a screen.
-        const expanded = open[key] ?? (filtering ? before[index] < PER_DAY : index === 0);
-        const shown = all[key] ? list : list.slice(0, PER_DAY);
-        return (
-          <div key={key} className="block-rule mt-6 !pt-0">
-            <h2>
-              <button
-                type="button"
-                aria-expanded={expanded}
-                onClick={() => setOpen((o) => ({ ...o, [key]: !expanded }))}
-                className="flex h-12 w-full items-center gap-3 text-left"
-              >
-                <span className="display text-2xl">
-                  <LocalDate iso={list[0].kickoff} kind="day" />
-                </span>
-                <span className="tnum ml-auto text-xs text-ink-3">
-                  {list.length} <T en="matches" pt="jogos" />
-                </span>
-                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className={expanded ? "rotate-180" : ""}>
-                  <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                </svg>
-              </button>
-            </h2>
-            {expanded && (
-              <>
-                <Matches list={shown} />
-                {shown.length < list.length && (
-                  <button type="button" className="control mt-3 w-full" onClick={() => setAll((a) => ({ ...a, [key]: true }))}>
-                    <T en={`Show all ${list.length} matches`} pt={`Mostrar os ${list.length} jogos`} />
-                  </button>
-                )}
-              </>
-            )}
-          </div>
-        );
-      })}
+      {Object.keys(scores).length > 0 && (
+        <p className="text-xs text-ink-3">
+          <T
+            en="Live scores come from ESPN and refresh every 30 seconds. Forecasts are made before kick-off and do not change."
+            pt="Os resultados em direto vêm da ESPN e atualizam a cada 30 segundos. As previsões são feitas antes do jogo e não mudam."
+          />
+        </p>
+      )}
+      {past > 0 && (
+        <button type="button" aria-expanded={earlier} className="control mt-3" onClick={() => setEarlier((v) => !v)}>
+          {earlier ? (
+            <T en="Hide earlier days" pt="Esconder dias anteriores" />
+          ) : (
+            <T en={`Earlier days: ${count(past, "en")}`} pt={`Dias anteriores: ${count(past, "pt")}`} />
+          )}
+        </button>
+      )}
+      {listed.map(({ key, list, expanded, shown }) => (
+        <div key={key} className="block-rule mt-6 !pt-0">
+          <h2>
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setOpen((o) => ({ ...o, [key]: !expanded }))}
+              className="flex h-12 w-full items-center gap-3 text-left"
+            >
+              <span className="display text-2xl">
+                <LocalDate iso={list[0].kickoff} kind="day" />
+              </span>
+              <span className="tnum ml-auto text-xs text-ink-3">
+                <T en={count(list.length, "en")} pt={count(list.length, "pt")} />
+              </span>
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className={expanded ? "rotate-180" : ""}>
+                <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              </svg>
+            </button>
+          </h2>
+          {expanded && (
+            <>
+              <Matches list={shown} scores={scores} />
+              {shown.length < list.length && (
+                <button type="button" className="control mt-3 w-full" onClick={() => setAll((a) => ({ ...a, [key]: true }))}>
+                  <T en={`Show all ${list.length} matches`} pt={`Mostrar os ${list.length} jogos`} />
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      ))}
     </div>
   );
 });
 
 /** A day's matches under one heading per competition. */
-function Matches({ list }: { list: ListFixture[] }) {
+function Matches({ list, scores }: { list: ListFixture[]; scores: Record<string, LiveScore> }) {
   const groups: ListFixture[][] = [];
   for (const f of list) {
     const last = groups[groups.length - 1];
@@ -228,7 +283,7 @@ function Matches({ list }: { list: ListFixture[] }) {
             </div>
             <ul>
               {matches.map((f) => (
-                <FixtureRow key={f.id} fixture={f} />
+                <FixtureRow key={f.id} fixture={f} live={scores[f.id]} />
               ))}
             </ul>
           </div>

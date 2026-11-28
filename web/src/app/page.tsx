@@ -1,19 +1,22 @@
 import Link from "next/link";
 
 import { FixtureBrowser } from "@/components/fixture-browser";
-import { getFixtures, getMeta, getPerformance } from "@/lib/data";
-import { int, num, pct } from "@/lib/format";
+import { getFixtures, getMeta, getPerformance, getResults } from "@/lib/data";
+import { dateKey, int, num, pct } from "@/lib/format";
 import { L, T } from "@/lib/i18n";
-import type { Fixture, ListFixture, ListTeam, Team, WindowStats } from "@/lib/types";
+import type { Fixture, ListFixture, ListTeam, Result, Team, WindowStats } from "@/lib/types";
 
 const WEEK_MS = 7 * 864e5;
+/** Results stay on the list this long, with their final score. */
+const RECENT_MS = 2 * 864e5;
 
 /** Only what the list draws: this is sent to the browser. */
 const team = (t: Team): ListTeam => ({ name: t.name, logo: t.logo, form: t.form });
-const listed = (f: Fixture): ListFixture => ({
+const listed = (f: Fixture | Result): ListFixture => ({
   id: f.id,
   kickoff: f.kickoff,
-  status: f.status,
+  status: "score" in f ? "finished" : f.status,
+  score: "score" in f ? f.score : undefined,
   competition: f.competition,
   probs: f.probs,
   xg: f.xg,
@@ -26,10 +29,11 @@ const listed = (f: Fixture): ListFixture => ({
 export default function HomePage() {
   const perf = getPerformance();
   const meta = getMeta();
-  const limit = Date.parse(meta.generatedAt) + WEEK_MS;
-  const fixtures = getFixtures()
-    .filter((f) => Date.parse(f.kickoff) <= limit)
-    .map(listed);
+  const exported = Date.parse(meta.generatedAt);
+  const upcoming = getFixtures().filter((f) => Date.parse(f.kickoff) <= exported + WEEK_MS);
+  const pending = new Set(upcoming.map((f) => f.id));
+  const recent = getResults().filter((r) => Date.parse(r.kickoff) >= exported - RECENT_MS && !pending.has(r.id));
+  const fixtures = [...recent, ...upcoming].map(listed).sort((a, b) => a.kickoff.localeCompare(b.kickoff));
   const leagues = meta.competitions.filter((c) => c.kind === "league").length;
   const cups = meta.competitions.filter((c) => c.kind === "cup" && c.country !== "Europe").length;
 
@@ -55,7 +59,7 @@ export default function HomePage() {
           <T en="No fixtures in the next seven days." pt="Sem jogos nos próximos sete dias." />
         </p>
       ) : (
-        <FixtureBrowser fixtures={fixtures} />
+        <FixtureBrowser fixtures={fixtures} exportedDay={dateKey(meta.generatedAt)} />
       )}
     </>
   );

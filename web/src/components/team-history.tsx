@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { competitionLabel, formatDate, T, tr } from "@/lib/i18n";
 import type { HistoryRow } from "@/lib/types";
 import { useLang } from "@/lib/use-lang";
+import { Dropdown } from "./dropdown";
 import { TeamLogo } from "./team-logo";
 import { Pager } from "./ui";
 
@@ -41,39 +42,30 @@ export function TeamHistory({ rows }: { rows: HistoryRow[] }) {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <select
-          aria-label={tr(lang, "Season", "Época")}
+        <Dropdown
+          label={tr(lang, "Season", "Época")}
+          className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+          options={[{ value: "", label: tr(lang, "All seasons", "Todas as épocas") }, ...seasons.map((s) => ({ value: s, label: s }))]}
           value={season}
-          onChange={(e) => {
-            setSeason(e.target.value);
+          onChange={(s) => {
+            setSeason(s);
             setComp("");
             setPage(0);
           }}
-          className="control min-w-0 flex-1 sm:flex-none"
-        >
-          <option value="">{tr(lang, "All seasons", "Todas as épocas")}</option>
-          {seasons.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label={tr(lang, "Competition", "Competição")}
+        />
+        <Dropdown
+          label={tr(lang, "Competition", "Competição")}
+          className="min-w-0 flex-1 sm:w-56 sm:flex-none"
+          options={[
+            { value: "", label: tr(lang, "Every competition", "Todas as competições") },
+            ...comps.map((c) => ({ value: c, label: competitionLabel(c, lang) })),
+          ]}
           value={comp}
-          onChange={(e) => {
-            setComp(e.target.value);
+          onChange={(c) => {
+            setComp(c);
             setPage(0);
           }}
-          className="control min-w-0 flex-1 sm:flex-none"
-        >
-          <option value="">{tr(lang, "Every competition", "Todas as competições")}</option>
-          {comps.map((c) => (
-            <option key={c} value={c}>
-              {competitionLabel(c, lang)}
-            </option>
-          ))}
-        </select>
+        />
         <span className="tnum ml-auto w-full text-right text-sm text-ink-2 sm:w-auto">
           {filtered.length} {tr(lang, "matches", "jogos")} · {totals.w}
           {tr(lang, "W", "V")} {totals.d}
