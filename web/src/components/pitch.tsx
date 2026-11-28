@@ -81,7 +81,7 @@ function Marker({ p, events, side }: { p: LineupPlayer; events: MatchEvent[]; si
       >
         {p.jersey ?? ""}
         {goals > 0 && (
-          <span className="absolute -right-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border border-line bg-surface px-0.5 text-[9px] text-ink">
+          <span className="absolute -right-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border border-line bg-surface px-0.5 text-[11px] text-ink">
             {goals > 1 ? goals : ""}
             <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">
               <circle cx="4" cy="4" r="3.5" fill="none" stroke="currentColor" />
@@ -92,23 +92,28 @@ function Marker({ p, events, side }: { p: LineupPlayer; events: MatchEvent[]; si
         {(yellow || red) && (
           <span
             className="absolute -left-1 -top-0.5 h-3 w-2 rounded-[1px]"
-            style={{ background: red ? "var(--bad)" : "#eda100" }}
+            style={{ background: red ? "var(--bad)" : "var(--card)" }}
             aria-hidden="true"
           />
         )}
         {p.subOut && (
-          <span className="absolute -bottom-1 -right-1.5 rounded-full border border-line bg-surface px-0.5 text-[8px] leading-3 text-ink-2">
-            <T en="off" pt="saiu" />
+          <span className="absolute -bottom-1 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full border border-line bg-surface text-ink">
+            <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">
+              <path d="M4 7.5 0.5 3h2.2V0.5h2.6V3h2.2z" fill="currentColor" />
+            </svg>
+            <span className="sr-only">
+              <T en="substituted off" pt="substituído" />
+            </span>
           </span>
         )}
       </span>
-      <span className="mt-0.5 max-w-[4rem] truncate text-center text-[10px] leading-3 text-ink sm:max-w-[6rem] sm:text-[11px]">
+      <span className="mt-0.5 max-w-[4rem] truncate text-center text-[11px] leading-4 text-ink sm:max-w-[6rem]">
         {shortName(p.name)}
       </span>
     </>
   );
   return p.id ? (
-    <Link href={`/player/?id=${p.id}`} className="flex flex-col items-center hover:opacity-80" title={p.name}>
+    <Link href={`/player/?id=${p.id}`} prefetch={false} className="flex flex-col items-center hover:opacity-80" title={p.name}>
       {body}
     </Link>
   ) : (
@@ -151,7 +156,7 @@ export function Pitch({ home, away }: { home: Side; away: Side }) {
     });
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line">
+    <div className="overflow-hidden rounded border border-line">
       <TeamBar side={away} />
       <div className="relative aspect-[0.6] w-full sm:aspect-[0.72]" style={{ background: "var(--pitch)" }}>
         <svg viewBox="0 0 72 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">

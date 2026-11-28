@@ -5,7 +5,7 @@ import { setLang, useLang } from "@/lib/use-lang";
 export function LanguageToggle() {
   const lang = useLang();
   return (
-    <div role="group" aria-label="Language / Idioma" className="flex rounded-md border border-line p-0.5 text-xs">
+    <div role="group" aria-label="Language / Idioma" className="flex gap-2 text-xs">
       {(["en", "pt"] as const).map((l) => (
         <button
           key={l}
@@ -13,8 +13,8 @@ export function LanguageToggle() {
           lang={l}
           aria-pressed={lang === l}
           onClick={() => setLang(l)}
-          className={`rounded px-2 py-1 font-medium uppercase transition-colors ${
-            lang === l ? "bg-surface-2 text-ink" : "text-ink-3 hover:text-ink"
+          className={`py-1 uppercase transition-colors ${
+            lang === l ? "font-semibold text-ink underline decoration-2 underline-offset-4" : "text-ink-3 hover:text-ink"
           }`}
         >
           {l}

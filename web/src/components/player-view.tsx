@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { money } from "@/lib/format";
 import { competitionLabel, formatDate, T, tr } from "@/lib/i18n";
 import type { PlayerProfile } from "@/lib/types";
 import { useLang } from "@/lib/use-lang";
 
 import { TeamLogo } from "./team-logo";
+import { Block, Figure } from "./ui";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
@@ -58,13 +60,12 @@ export function PlayerView() {
   const assists = Object.entries(p.season.assists);
   const apps = p.appearances;
   const starts = apps.filter((a) => a.started).length;
-  const card = "rounded-2xl border border-line bg-surface p-4 sm:p-6";
   const facts: [string, string | number | null][] = [
-    [tr(lang, "Market value", "Valor de mercado"), p.value != null ? `${p.value} M€` : null],
+    [tr(lang, "Market value", "Valor de mercado"), p.value != null ? money(p.value, lang) : null],
     [tr(lang, "Position", "Posição"), p.posName ?? p.pos],
     [tr(lang, "Shirt", "Número"), p.jersey],
     [tr(lang, "Age", "Idade"), p.age],
-    [tr(lang, "Born", "Nascimento"), p.birth ? formatDate(`${p.birth}T12:00:00Z`, "dayMonth", lang) + ` ${p.birth.slice(0, 4)}` : null],
+    [tr(lang, "Born", "Nascimento"), p.birth ? formatDate(`${p.birth}T12:00:00Z`, "full", lang) : null],
     [tr(lang, "Nationality", "Nacionalidade"), p.nationality],
     [tr(lang, "Height", "Altura"), p.heightCm ? `${p.heightCm} cm` : null],
     [tr(lang, "Weight", "Peso"), p.weightKg ? `${p.weightKg} kg` : null],
@@ -75,43 +76,31 @@ export function PlayerView() {
       <Link href={`/team/${p.team.slug}/`} className="text-sm text-ink-2 hover:text-ink">
         {tr(lang, "Back to", "Voltar a")} {p.team.name}
       </Link>
-      <header className={`mt-4 ${card} flex flex-wrap items-center gap-5`}>
-        <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[var(--home)] text-2xl font-semibold text-white">
+      <header className="block-rule mt-4 flex flex-wrap items-center gap-x-6 gap-y-6">
+        <span className="figure flex h-20 min-w-20 shrink-0 items-center justify-center bg-rule px-3 text-5xl text-bg">
           {p.jersey ?? initials(p.name)}
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{p.name}</h1>
+          <h1 className="display text-4xl sm:text-6xl">{p.name}</h1>
           <Link href={`/team/${p.team.slug}/`} className="mt-1 inline-flex items-center gap-2 text-sm text-ink-2 hover:text-ink">
             <TeamLogo id={p.team.logo} name={p.team.name} size={18} />
             {p.team.name}
           </Link>
         </div>
-        <dl className="tnum grid grid-cols-3 gap-6 text-sm">
-          <div>
-            <dt className="text-xs text-ink-2">{tr(lang, "Goals", "Golos")}</dt>
-            <dd className="text-xl font-semibold">{goals.reduce((s, [, v]) => s + v, 0) || apps.reduce((s, a) => s + a.goals, 0)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-ink-2">{tr(lang, "Assists", "Assistências")}</dt>
-            <dd className="text-xl font-semibold">{assists.reduce((s, [, v]) => s + v, 0) || apps.reduce((s, a) => s + a.assists, 0)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-ink-2">{tr(lang, "Starts", "Titular")}</dt>
-            <dd className="text-xl font-semibold">
-              {starts}/{apps.length}
-            </dd>
-          </div>
+        <dl className="grid w-full grid-cols-3 gap-3 sm:gap-6 lg:w-auto lg:min-w-96">
+          <Figure label={tr(lang, "Goals", "Golos")} value={goals.reduce((s, [, v]) => s + v, 0) || apps.reduce((s, a) => s + a.goals, 0)} />
+          <Figure label={tr(lang, "Assists", "Assistências")} value={assists.reduce((s, [, v]) => s + v, 0) || apps.reduce((s, a) => s + a.assists, 0)} />
+          <Figure label={tr(lang, "Starts", "Titular")} value={`${starts}/${apps.length}`} />
         </dl>
       </header>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <section className={card}>
-          <h2 className="font-semibold">{tr(lang, "Profile", "Perfil")}</h2>
-          <dl className="mt-3 divide-y divide-line text-sm">
+      <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <Block title={tr(lang, "Profile", "Perfil")} className="self-start">
+          <dl className="divide-y divide-line border-y border-line text-sm">
             {facts
               .filter(([, v]) => v !== null && v !== undefined && v !== "")
               .map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-4 py-1.5">
+                <div key={k} className="flex justify-between gap-4 py-2">
                   <dt className="text-ink-2">{k}</dt>
                   <dd className="tnum text-right font-medium">{v}</dd>
                 </div>
@@ -119,7 +108,7 @@ export function PlayerView() {
           </dl>
           {(goals.length > 0 || assists.length > 0) && (
             <>
-              <h3 className="mt-5 text-sm font-medium">{tr(lang, "This season", "Esta época")}</h3>
+              <h3 className="mt-6 text-sm font-semibold">{tr(lang, "This season", "Esta época")}</h3>
               <ul className="tnum mt-2 space-y-1 text-sm">
                 {[...new Set([...goals.map(([c]) => c), ...assists.map(([c]) => c)])].map((c) => (
                   <li key={c} className="flex justify-between gap-3">
@@ -132,16 +121,15 @@ export function PlayerView() {
               </ul>
             </>
           )}
-        </section>
+        </Block>
 
-        <section className={card}>
-          <h2 className="font-semibold">{tr(lang, "Match by match", "Jogo a jogo")}</h2>
+        <Block title={tr(lang, "Match by match", "Jogo a jogo")}>
           {apps.length === 0 ? (
             <p className="mt-2 text-sm text-ink-3">
               {tr(lang, "No line-ups recorded for this player yet.", "Ainda não há escalações registadas deste jogador.")}
             </p>
           ) : (
-            <div className="scroll-x mt-3">
+            <div className="scroll-x">
               <table className="tnum w-full text-sm sm:min-w-[32rem]">
                 <thead>
                   <tr className="text-left text-xs text-ink-3">
@@ -158,34 +146,34 @@ export function PlayerView() {
                 <tbody className="divide-y divide-line">
                   {apps.map((a, i) => (
                     <tr key={`${a.date}-${i}`}>
-                      <td className="py-1.5 pr-2 text-xs text-ink-2">
+                      <td className="py-2 pr-2 text-xs text-ink-2">
                         {formatDate(`${a.date}T12:00:00Z`, "dayMonth", lang)}
-                        <span className="block text-[10px] text-ink-3">{competitionLabel(a.competition, lang)}</span>
+                        <span className="block text-[11px] text-ink-3">{competitionLabel(a.competition, lang)}</span>
                       </td>
-                      <td className="max-w-[8.5rem] py-1.5 pr-2 sm:max-w-48">
+                      <td className="max-w-[8.5rem] py-2 pr-2 sm:max-w-48">
                         <span className="flex min-w-0 items-center gap-1.5">
                           <span className="text-xs text-ink-3">{a.home ? "vs" : tr(lang, "at", "em")}</span>
                           <TeamLogo id={a.opponentLogo} name={a.opponent} size={16} />
                           {a.matchId ? (
-                            <Link href={`/match/${a.matchId}/`} className="truncate hover:underline">
+                            <Link href={`/match/${a.matchId}/`} prefetch={false} className="truncate hover:underline">
                               {a.opponent}
                             </Link>
                           ) : (
                             <span className="truncate">{a.opponent}</span>
                           )}
                         </span>
-                        {!a.started && <span className="block text-[10px] text-ink-3 sm:hidden">{tr(lang, "sub", "suplente")}</span>}
+                        {!a.started && <span className="block text-[11px] text-ink-3 sm:hidden">{tr(lang, "sub", "suplente")}</span>}
                       </td>
-                      <td className="whitespace-nowrap py-1.5 text-center font-medium">
+                      <td className="whitespace-nowrap py-2 text-center font-medium">
                         {a.goalsFor ?? "–"}–{a.goalsAgainst ?? "–"}
                       </td>
-                      <td className="hidden py-1.5 text-center text-xs text-ink-2 sm:table-cell">{a.started ? tr(lang, "start", "titular") : tr(lang, "sub", "suplente")}</td>
-                      <td className="py-1.5 text-center">{a.goals || ""}</td>
-                      <td className="py-1.5 text-center">{a.assists || ""}</td>
-                      <td className="hidden py-1.5 text-center text-ink-2 sm:table-cell">{a.shots == null ? "" : `${a.shots} (${a.sot ?? 0})`}</td>
-                      <td className="py-1.5 text-center">
+                      <td className="hidden py-2 text-center text-xs text-ink-2 sm:table-cell">{a.started ? tr(lang, "start", "titular") : tr(lang, "sub", "suplente")}</td>
+                      <td className="py-2 text-center">{a.goals || ""}</td>
+                      <td className="py-2 text-center">{a.assists || ""}</td>
+                      <td className="hidden py-2 text-center text-ink-2 sm:table-cell">{a.shots == null ? "" : `${a.shots} (${a.sot ?? 0})`}</td>
+                      <td className="py-2 text-center">
                         <span className="inline-flex gap-1">
-                          {a.yellow && <span className="h-3 w-2 rounded-[1px] bg-[#eda100]" aria-label="yellow" />}
+                          {a.yellow && <span className="h-3 w-2 rounded-[1px] bg-[var(--card)]" aria-label="yellow" />}
                           {a.red && <span className="h-3 w-2 rounded-[1px] bg-[var(--bad)]" aria-label="red" />}
                         </span>
                       </td>
@@ -202,7 +190,7 @@ export function PlayerView() {
               "A partir das escalações publicadas (ligas principais, UEFA e Taça de Portugal), do mais recente para o mais antigo.",
             )}
           </p>
-        </section>
+        </Block>
       </div>
     </article>
   );

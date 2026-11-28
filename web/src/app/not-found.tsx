@@ -5,7 +5,7 @@ import { T } from "@/lib/i18n";
 export default function NotFound() {
   return (
     <div className="py-24 text-center">
-      <h1 className="text-2xl font-semibold">
+      <h1 className="display text-4xl">
         <T en="Page not found" pt="Página não encontrada" />
       </h1>
       <p className="mt-2 text-ink-2">

@@ -6,7 +6,9 @@ import { useMemo, useState } from "react";
 import { competitionLabel, formatDate, T, tr } from "@/lib/i18n";
 import type { HistoryRow } from "@/lib/types";
 import { useLang } from "@/lib/use-lang";
+import { Dropdown } from "./dropdown";
 import { TeamLogo } from "./team-logo";
+import { Pager } from "./ui";
 
 const PAGE = 30;
 
@@ -40,39 +42,30 @@ export function TeamHistory({ rows }: { rows: HistoryRow[] }) {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <select
-          aria-label={tr(lang, "Season", "Época")}
+        <Dropdown
+          label={tr(lang, "Season", "Época")}
+          className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+          options={[{ value: "", label: tr(lang, "All seasons", "Todas as épocas") }, ...seasons.map((s) => ({ value: s, label: s }))]}
           value={season}
-          onChange={(e) => {
-            setSeason(e.target.value);
+          onChange={(s) => {
+            setSeason(s);
             setComp("");
             setPage(0);
           }}
-          className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm sm:flex-none"
-        >
-          <option value="">{tr(lang, "All seasons", "Todas as épocas")}</option>
-          {seasons.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label={tr(lang, "Competition", "Competição")}
+        />
+        <Dropdown
+          label={tr(lang, "Competition", "Competição")}
+          className="min-w-0 flex-1 sm:w-56 sm:flex-none"
+          options={[
+            { value: "", label: tr(lang, "Every competition", "Todas as competições") },
+            ...comps.map((c) => ({ value: c, label: competitionLabel(c, lang) })),
+          ]}
           value={comp}
-          onChange={(e) => {
-            setComp(e.target.value);
+          onChange={(c) => {
+            setComp(c);
             setPage(0);
           }}
-          className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm sm:flex-none"
-        >
-          <option value="">{tr(lang, "Every competition", "Todas as competições")}</option>
-          {comps.map((c) => (
-            <option key={c} value={c}>
-              {competitionLabel(c, lang)}
-            </option>
-          ))}
-        </select>
+        />
         <span className="tnum ml-auto w-full text-right text-sm text-ink-2 sm:w-auto">
           {filtered.length} {tr(lang, "matches", "jogos")} · {totals.w}
           {tr(lang, "W", "V")} {totals.d}
@@ -80,11 +73,11 @@ export function TeamHistory({ rows }: { rows: HistoryRow[] }) {
           {tr(lang, "L", "D")} · {totals.gf}–{totals.ga}
         </span>
       </div>
-      <div className="scroll-x rounded-xl border border-line">
+      <div className="scroll-x border-y border-line">
         <table className="tnum w-full text-sm sm:min-w-[36rem]">
           <thead>
             <tr className="border-b border-line text-left text-xs text-ink-3">
-              <th className="px-3 py-2 font-normal">{tr(lang, "Date", "Data")}</th>
+              <th className="py-2 pr-3 font-normal">{tr(lang, "Date", "Data")}</th>
               <th className="hidden px-2 py-2 font-normal sm:table-cell">{tr(lang, "Competition", "Competição")}</th>
               <th className="px-2 py-2 font-normal">{tr(lang, "Opponent", "Adversário")}</th>
               <th className="px-2 py-2 text-center font-normal">{tr(lang, "Score", "Resultado")}</th>
@@ -97,17 +90,17 @@ export function TeamHistory({ rows }: { rows: HistoryRow[] }) {
               const res = gf > ga ? "W" : gf === ga ? "D" : "L";
               return (
                 <tr key={`${date}-${i}`} className="hover:bg-surface-2">
-                  <td className="whitespace-nowrap px-3 py-1.5 text-ink-2">
+                  <td className="whitespace-nowrap py-2 pr-3 text-ink-2">
                     {formatDate(`${date}T12:00:00Z`, "dayMonth", lang)}
                     <span className="max-sm:block max-sm:text-[11px] max-sm:text-ink-3"> {date.slice(0, 4)}</span>
                   </td>
-                  <td className="hidden max-w-40 truncate px-2 py-1.5 text-xs text-ink-2 sm:table-cell">{competitionLabel(competition, lang)}</td>
-                  <td className="max-w-[9rem] px-2 py-1.5 sm:max-w-56">
+                  <td className="hidden max-w-40 truncate px-2 py-2 text-xs text-ink-2 sm:table-cell">{competitionLabel(competition, lang)}</td>
+                  <td className="max-w-[9rem] px-2 py-2 sm:max-w-56">
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="w-5 shrink-0 text-xs text-ink-3">{home ? "vs" : tr(lang, "at", "em")}</span>
                       <TeamLogo id={oppLogo} name={opponent} size={16} />
                       {oppSlug ? (
-                        <Link href={`/team/${oppSlug}/`} className="truncate hover:underline">
+                        <Link href={`/team/${oppSlug}/`} prefetch={false} className="truncate hover:underline">
                           {opponent}
                         </Link>
                       ) : (
@@ -116,7 +109,7 @@ export function TeamHistory({ rows }: { rows: HistoryRow[] }) {
                     </span>
                     <span className="block truncate text-[11px] text-ink-3 sm:hidden">{competitionLabel(competition, lang)}</span>
                   </td>
-                  <td className="whitespace-nowrap px-2 py-1.5 text-center">
+                  <td className="whitespace-nowrap px-2 py-2 text-center">
                     <span className="font-semibold">
                       {gf}–{ga}
                     </span>{" "}
@@ -124,9 +117,9 @@ export function TeamHistory({ rows }: { rows: HistoryRow[] }) {
                       {lang === "pt" ? { W: "V", D: "E", L: "D" }[res] : res}
                     </span>
                   </td>
-                  <td className="px-2 py-1.5 text-right text-xs sm:px-3">
+                  <td className="px-2 py-2 text-right text-xs sm:px-3">
                     {matchId && (
-                      <Link href={`/match/${matchId}/`} className="text-accent hover:underline" aria-label={tr(lang, "Forecast", "Previsão")}>
+                      <Link href={`/match/${matchId}/`} prefetch={false} className="text-accent hover:underline" aria-label={tr(lang, "Forecast", "Previsão")}>
                         <span className="hidden sm:inline">
                           <T en="forecast" pt="previsão" />
                         </span>
@@ -140,29 +133,7 @@ export function TeamHistory({ rows }: { rows: HistoryRow[] }) {
           </tbody>
         </table>
       </div>
-      {pages > 1 && (
-        <div className="mt-3 flex items-center justify-end gap-2 text-sm">
-          <button
-            type="button"
-            disabled={current === 0}
-            onClick={() => setPage(current - 1)}
-            className="rounded-md border border-line bg-surface px-3 py-1.5 disabled:opacity-40"
-          >
-            {tr(lang, "Previous", "Anterior")}
-          </button>
-          <span className="tnum text-ink-2">
-            {current + 1} / {pages}
-          </span>
-          <button
-            type="button"
-            disabled={current >= pages - 1}
-            onClick={() => setPage(current + 1)}
-            className="rounded-md border border-line bg-surface px-3 py-1.5 disabled:opacity-40"
-          >
-            {tr(lang, "Next", "Seguinte")}
-          </button>
-        </div>
-      )}
+      <Pager page={current} pages={pages} onPage={setPage} previous={tr(lang, "Previous", "Anterior")} next={tr(lang, "Next", "Seguinte")} />
     </div>
   );
 }

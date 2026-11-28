@@ -28,7 +28,7 @@ function isActive(href: string, pathname: string) {
 export function NavLinks() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="flex whitespace-nowrap text-sm">
+    <nav aria-label="Main" className="flex h-full gap-6 whitespace-nowrap text-sm">
       {LINKS.map(({ href, en, pt }) => {
         const active = isActive(href, pathname);
         return (
@@ -36,8 +36,8 @@ export function NavLinks() {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`rounded-md px-2.5 py-1.5 transition-colors ${
-              active ? "bg-surface-2 font-medium text-ink" : "text-ink-2 hover:text-ink"
+            className={`-mb-0.5 flex items-center border-b-2 transition-colors ${
+              active ? "border-rule font-semibold text-ink" : "border-transparent text-ink-2 hover:text-ink"
             }`}
           >
             <T en={en} pt={pt} />
@@ -86,9 +86,9 @@ export function MobileMenu() {
           setOpenedAt(pathname);
           setOpen((o) => !o);
         }}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-line text-ink-2 transition-colors hover:text-ink"
+        className="control inline-flex w-9 items-center justify-center !px-0 text-ink-2"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
           {open ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
         </svg>
       </button>
@@ -108,17 +108,17 @@ export function MobileMenu() {
                     href={href}
                     aria-current={active ? "page" : undefined}
                     onClick={() => setOpen(false)}
-                    className={`flex items-center justify-between rounded-lg px-3 py-3 text-base transition-colors ${
-                      active ? "bg-surface-2 font-medium text-ink" : "text-ink-2 hover:text-ink"
+                    className={`flex h-12 items-center justify-between border-b border-line px-3 text-base transition-colors ${
+                      active ? "font-semibold text-ink" : "text-ink-2 hover:text-ink"
                     }`}
                   >
                     <T en={en} pt={pt} />
-                    {active && <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" aria-hidden="true" />}
+                    {active && <span className="h-4 w-1 bg-rule" aria-hidden="true" />}
                   </Link>
                 );
               })}
             </nav>
-            <div className="mx-auto mt-3 flex max-w-6xl items-center justify-between border-t border-line px-3 pt-4 text-sm text-ink-2">
+            <div className="mx-auto flex max-w-6xl items-center justify-between px-3 pt-4 text-sm text-ink-2">
               <T en="Language" pt="Idioma" />
               <LanguageToggle />
             </div>

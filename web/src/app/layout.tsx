@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Archivo } from "next/font/google";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -8,8 +8,8 @@ import { LANG_BOOTSTRAP } from "@/lib/i18n";
 
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+// One variable family: normal width for text, condensed for titles and figures.
+const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin", "latin-ext"], axes: ["wdth"] });
 
 export const metadata: Metadata = {
   title: {
@@ -25,8 +25,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fcfcfb" },
-    { media: "(prefers-color-scheme: dark)", color: "#1a1a19" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f5f2" },
+    { media: "(prefers-color-scheme: dark)", color: "#121211" },
   ],
 };
 
@@ -34,8 +34,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   const meta = getMeta();
   return (
     // data-lang / lang are set before paint by LANG_BOOTSTRAP, hence suppressHydrationWarning
-    <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${archivo.variable} h-full antialiased`}>
       <head>
+        <link rel="preconnect" href="https://a.espncdn.com" />
         <script dangerouslySetInnerHTML={{ __html: LANG_BOOTSTRAP }} />
       </head>
       <body className="flex min-h-full flex-col bg-bg text-ink">

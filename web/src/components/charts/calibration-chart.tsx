@@ -49,26 +49,26 @@ export function CalibrationChart({ bins }: { bins: Bin[] }) {
             <line x1={x(0)} x2={x(1)} y1={y(t)} y2={y(t)} stroke="var(--line)" />
             <line x1={x(t)} x2={x(t)} y1={y(0)} y2={y(1)} stroke="var(--line)" />
             <text x={x(0) - 6} y={y(t)} dy="0.32em" textAnchor="end" className="tnum fill-[var(--ink-3)] text-[11px]">
-              {pct(t)}
+              {pct(t, 0, lang)}
             </text>
             <text x={x(t)} y={y(0) + 16} textAnchor="middle" className="tnum fill-[var(--ink-3)] text-[11px]">
-              {pct(t)}
+              {pct(t, 0, lang)}
             </text>
           </g>
         ))}
-        <line x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} stroke="var(--ink-3)" strokeWidth={1} />
+        <line x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} stroke="var(--ink-3)" strokeWidth={1} strokeDasharray="4 4" />
         <text x={x(0.72) + 6} y={y(0.72) + 14} textAnchor="start" className="fill-[var(--ink-3)] text-[11px]">
           {tr(lang, "perfect", "perfeito")}
         </text>
-        <path d={line} pathLength={1} className="draw-line" fill="none" stroke="var(--home)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        <path d={line} pathLength={1} className="draw-line" fill="none" stroke="var(--ink)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         {bins.map((b, i) => (
           <g key={b.bin}>
             <circle
               cx={x(b.predicted)}
               cy={y(b.observed)}
               r={hover === i ? 6 : 4.5}
-              fill="var(--home)"
-              stroke="var(--surface)"
+              fill="var(--ink)"
+              stroke="var(--bg)"
               strokeWidth={2}
             />
             <circle
@@ -77,7 +77,7 @@ export function CalibrationChart({ bins }: { bins: Bin[] }) {
               r={14}
               fill="transparent"
               tabIndex={0}
-              aria-label={`${pct(b.predicted)}: ${pct(b.observed)} (${b.n})`}
+              aria-label={`${pct(b.predicted, 0, lang)}: ${pct(b.observed, 0, lang)} (${b.n})`}
               onPointerEnter={() => setHover(i)}
               onPointerLeave={() => setHover(null)}
               onFocus={() => setHover(i)}
@@ -91,15 +91,15 @@ export function CalibrationChart({ bins }: { bins: Bin[] }) {
       </svg>
       {active && (
         <div
-          className="pointer-events-none absolute z-10 w-max rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-sm"
+          className="pointer-events-none absolute z-10 w-max rounded border border-line bg-surface px-3 py-2 text-xs shadow-md"
           style={{ left: Math.min(x(active.predicted) + 10, size - 150), top: Math.max(0, y(active.observed) - 60) }}
         >
           <div>
-            <strong className="tnum font-semibold">{pct(active.observed)}</strong>{" "}
+            <strong className="tnum font-semibold">{pct(active.observed, 0, lang)}</strong>{" "}
             <span className="text-ink-2">{tr(lang, "happened", "aconteceu")}</span>
           </div>
           <div className="tnum text-ink-2">
-            {tr(lang, "when the model said", "quando o modelo disse")} {pct(active.predicted)} ({int(active.n)})
+            {tr(lang, "when the model said", "quando o modelo disse")} {pct(active.predicted, 0, lang)} ({int(active.n, lang)})
           </div>
         </div>
       )}

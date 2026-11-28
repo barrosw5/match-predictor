@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { PageTitle } from "@/components/ui";
 import { getEvaluation, getMeta } from "@/lib/data";
 import { int, num, pct } from "@/lib/format";
-import { competitionName, countryName, T } from "@/lib/i18n";
+import { competitionName, countryName, L, T } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "How it works",
@@ -78,29 +79,22 @@ export default function MethodologyPage() {
   const cups = meta.competitions.filter((c) => c.kind === "cup" && c.country !== "Europe");
 
   return (
-    <div className="max-w-4xl">
-      <section className="py-8 md:py-10">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          <T en="How it works" pt="Como funciona" />
-        </h1>
-        <p className="mt-3 text-ink-2 text-pretty">
+    <div>
+      <PageTitle title={<T en="How it works" pt="Como funciona" />}>
           <T
             en="A Python pipeline downloads match data, rebuilds every feature, retrains the model and publishes forecasts. This website is a static Next.js site regenerated from the pipeline's JSON output, so there is no server to keep alive."
             pt="Um pipeline em Python descarrega os dados dos jogos, recalcula todas as variáveis, retreina o modelo e publica as previsões. Este site é estático (Next.js) e é regenerado a partir do JSON do pipeline, por isso não há nenhum servidor para manter ligado."
           />
-        </p>
-      </section>
+      </PageTitle>
 
-      <ol className="grid grid-cols-1 gap-2 md:grid-cols-5">
+      <ol className="border-t-2 border-rule">
         {STEPS.map((s, i) => (
-          <li key={s.en[0]} className="rounded-xl border border-line bg-surface p-4">
-            <div className="tnum text-xs text-ink-3">
-              <T en={`Step ${i + 1}`} pt={`Passo ${i + 1}`} />
-            </div>
-            <div className="mt-1 font-semibold">
+          <li key={s.en[0]} className="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline gap-x-4 border-b border-line py-4 md:grid-cols-[3rem_13rem_minmax(0,1fr)]">
+            <span className="figure row-span-2 text-4xl md:row-span-1">{i + 1}</span>
+            <h2 className="font-semibold">
               <T en={s.en[0]} pt={s.pt[0]} />
-            </div>
-            <p className="mt-1.5 text-sm leading-6 text-ink-2">
+            </h2>
+            <p className="max-w-2xl text-sm leading-6 text-ink-2">
               <T en={s.en[1]} pt={s.pt[1]} />
             </p>
           </li>
@@ -108,7 +102,7 @@ export default function MethodologyPage() {
       </ol>
 
       <Section en="Data" pt="Dados">
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-8 sm:grid-cols-2">
           <Card title="football-data.co.uk">
             <T
               en={`${leagues.length} domestic leagues since 2014/15: results, shots, corners, cards, bookmaker odds and, from 2026/27, expected goals (xG).`}
@@ -125,7 +119,7 @@ export default function MethodologyPage() {
         <p className="mt-4 text-sm text-ink-2">
           <T
             en={`${int(meta.counts.matchesInDatabase)} matches from ${meta.dataRange.from} to ${meta.dataRange.to}. Club names differ between sources ("Atlético Madrid" vs "Ath Madrid"), so a matcher combines an alias table, accent-insensitive keys and same-country fuzzy matching.`}
-            pt={`${int(meta.counts.matchesInDatabase)} jogos de ${meta.dataRange.from} a ${meta.dataRange.to}. Os nomes dos clubes variam entre fontes ("Atlético Madrid" vs "Ath Madrid"), por isso há um sistema que junta uma tabela de nomes alternativos, comparação sem acentos e correspondência aproximada dentro do mesmo país.`}
+            pt={`${int(meta.counts.matchesInDatabase, "pt")} jogos de ${meta.dataRange.from} a ${meta.dataRange.to}. Os nomes dos clubes variam entre fontes ("Atlético Madrid" vs "Ath Madrid"), por isso há um sistema que junta uma tabela de nomes alternativos, comparação sem acentos e correspondência aproximada dentro do mesmo país.`}
           />
         </p>
         <details className="mt-3 text-sm">
@@ -152,10 +146,10 @@ export default function MethodologyPage() {
             pt="Cada variável usa apenas jogos anteriores ao início da partida: o Elo e a classificação guardam o estado da equipa antes de aplicar cada resultado, e as médias móveis são ligadas apenas a jogos estritamente anteriores. O mesmo código cria os dados de treino e as previsões."
           />
         </p>
-        <dl className="divide-y divide-line rounded-xl border border-line bg-surface">
+        <dl className="divide-y divide-line border-y border-line">
           {FEATURES.map((f) => (
-            <div key={f.en[0]} className="grid gap-1 px-4 py-3 sm:grid-cols-[11rem_1fr]">
-              <dt className="font-medium">
+            <div key={f.en[0]} className="grid gap-1 py-3 sm:grid-cols-[11rem_1fr]">
+              <dt className="font-semibold">
                 <T en={f.en[0]} pt={f.pt[0]} />
               </dt>
               <dd className="text-sm leading-6 text-ink-2">
@@ -189,7 +183,7 @@ export default function MethodologyPage() {
           <p className="tnum mt-4 text-sm text-ink-2">
             <T
               en={`Current model: trained on ${int(meta.model.n_train)} matches (${meta.model.train_start} to ${meta.model.train_end}), ${meta.model.n_features} features, version ${meta.model.version ?? ""}.`}
-              pt={`Modelo atual: treinado com ${int(meta.model.n_train)} jogos (${meta.model.train_start} a ${meta.model.train_end}), ${meta.model.n_features} variáveis, versão ${meta.model.version ?? ""}.`}
+              pt={`Modelo atual: treinado com ${int(meta.model.n_train, "pt")} jogos (${meta.model.train_start} a ${meta.model.train_end}), ${meta.model.n_features} variáveis, versão ${meta.model.version ?? ""}.`}
             />
           </p>
         )}
@@ -204,11 +198,11 @@ export default function MethodologyPage() {
                 pt={`Resultados fora da amostra (${evaluation.testPeriod.replace("the ", "").replace(" to ", " a ").replace(" seasons", "")}): cada época é prevista por um modelo treinado só com épocas anteriores. Log loss, Brier e RPS: menor é melhor.`}
               />
             </p>
-            <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+            <div className="overflow-x-auto border-y border-line">
               <table className="tnum w-full min-w-[32rem] text-sm">
                 <thead>
                   <tr className="border-b border-line text-left text-xs text-ink-3">
-                    <th className="px-4 py-2.5 font-normal">
+                    <th className="py-2 pr-4 font-normal">
                       <T en="Model" pt="Modelo" />
                     </th>
                     <th className="px-2 py-2.5 text-right font-normal">
@@ -219,20 +213,20 @@ export default function MethodologyPage() {
                     </th>
                     <th className="px-2 py-2.5 text-right font-normal">Log loss</th>
                     <th className="px-2 py-2.5 text-right font-normal">Brier</th>
-                    <th className="px-4 py-2.5 text-right font-normal">RPS</th>
+                    <th className="py-2 pl-2 text-right font-normal">RPS</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
                   {evaluation.rows.map((r) => (
                     <tr key={r.model}>
-                      <td className="px-4 py-2.5">
+                      <td className="py-2 pr-4">
                         <T en={r.model} pt={MODEL_ROWS[r.model] ?? r.model} />
                       </td>
-                      <td className="px-2 py-2.5 text-right text-ink-2">{int(r.n)}</td>
-                      <td className="px-2 py-2.5 text-right">{pct(r.accuracy, 1)}</td>
-                      <td className="px-2 py-2.5 text-right">{num(r.logLoss, 4)}</td>
-                      <td className="px-2 py-2.5 text-right">{num(r.brier, 4)}</td>
-                      <td className="px-4 py-2.5 text-right">{num(r.rps, 4)}</td>
+                      <td className="px-2 py-2 text-right text-ink-2"><L f={(l) => int(r.n, l)} /></td>
+                      <td className="px-2 py-2 text-right"><L f={(l) => pct(r.accuracy, 1, l)} /></td>
+                      <td className="px-2 py-2 text-right"><L f={(l) => num(r.logLoss, 4, l)} /></td>
+                      <td className="px-2 py-2 text-right"><L f={(l) => num(r.brier, 4, l)} /></td>
+                      <td className="py-2 pl-2 text-right"><L f={(l) => num(r.rps, 4, l)} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -283,20 +277,20 @@ export default function MethodologyPage() {
 
 function Section({ en, pt, children }: { en: string; pt: string; children: ReactNode }) {
   return (
-    <section className="mt-12">
-      <h2 className="mb-4 text-xl font-semibold tracking-tight">
+    <section className="block-rule mt-12 grid grid-cols-1 gap-4 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-8">
+      <h2 className="display text-2xl">
         <T en={en} pt={pt} />
       </h2>
-      {children}
+      <div className="min-w-0 max-w-3xl">{children}</div>
     </section>
   );
 }
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-line bg-surface p-4">
+    <div className="border-l border-line pl-4">
       <dt className="font-semibold">{title}</dt>
-      <dd className="mt-1.5 text-sm leading-6 text-ink-2">{children}</dd>
+      <dd className="mt-2 text-sm leading-6 text-ink-2">{children}</dd>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { int, pct } from "@/lib/format";
-import { competitionName, countryName, T } from "@/lib/i18n";
+import { competitionName, countryName, L, T } from "@/lib/i18n";
 import type { WindowStats } from "@/lib/types";
 
 /** Accuracy per competition as horizontal bars, value at the tip, sample size alongside. */
@@ -17,7 +17,7 @@ export function CompetitionBars({ rows, overall }: { rows: WindowStats["byCompet
   };
   return (
     <div>
-      <ul className="grid grid-cols-1 gap-x-10 gap-y-3 text-sm sm:gap-y-1.5 lg:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-x-12 gap-y-3 text-sm sm:gap-y-2 lg:grid-cols-2">
         {sorted.map((r) => (
           <li
             key={r.code}
@@ -29,21 +29,23 @@ export function CompetitionBars({ rows, overall }: { rows: WindowStats["byCompet
             </span>
             <span className="relative col-start-1 row-start-2 h-4 sm:col-start-2 sm:row-start-1 sm:h-5">
               <span
-                className="grow-x absolute inset-y-1 left-0 rounded-r-[4px] bg-[var(--home)]"
+                className="grow-x absolute inset-y-1 left-0 bg-draw"
                 style={{ width: `${Math.max(1, r.accuracy * 100)}%` }}
               />
               {overall !== undefined && (
                 <span
-                  className="absolute inset-y-0 w-px bg-[var(--ink-3)]"
+                  className="absolute inset-y-0 w-0.5 bg-rule"
                   style={{ left: `${overall * 100}%` }}
                   aria-hidden="true"
                 />
               )}
             </span>
             <span className="tnum col-start-2 row-span-2 row-start-1 self-center text-right sm:col-start-3 sm:row-span-1">
-              <span className="font-medium">{pct(r.accuracy)}</span>
+              <span className="figure text-lg">
+                <L f={(l) => pct(r.accuracy, 0, l)} />
+              </span>
               <span className="block text-[11px] leading-3 text-ink-3">
-                <T en={`${int(r.n)} games`} pt={`${int(r.n)} jogos`} />
+                <T en={`${int(r.n)} games`} pt={`${int(r.n, "pt")} jogos`} />
               </span>
             </span>
           </li>
@@ -51,10 +53,10 @@ export function CompetitionBars({ rows, overall }: { rows: WindowStats["byCompet
       </ul>
       {overall !== undefined && (
         <p className="mt-3 flex items-center gap-2 text-xs text-ink-2">
-          <span className="inline-block h-3 w-px bg-[var(--ink-3)]" aria-hidden="true" />
+          <span className="inline-block h-3 w-0.5 bg-rule" aria-hidden="true" />
           <T
             en={`overall accuracy ${pct(overall)}. Small samples swing a lot.`}
-            pt={`acerto global ${pct(overall)}. Amostras pequenas variam muito.`}
+            pt={`acerto global ${pct(overall, 0, "pt")}. Amostras pequenas variam muito.`}
           />
         </p>
       )}

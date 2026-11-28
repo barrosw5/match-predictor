@@ -1,7 +1,7 @@
 # Football Match Predictor
 
-[![Update predictions](https://github.com/barrosw5/football_match_predicter/actions/workflows/update.yml/badge.svg)](https://github.com/barrosw5/football_match_predicter/actions/workflows/update.yml)
-[![CI](https://github.com/barrosw5/football_match_predicter/actions/workflows/ci.yml/badge.svg)](https://github.com/barrosw5/football_match_predicter/actions/workflows/ci.yml)
+[![Update predictions](https://github.com/barrosw5/match-predictor/actions/workflows/update.yml/badge.svg)](https://github.com/barrosw5/match-predictor/actions/workflows/update.yml)
+[![CI](https://github.com/barrosw5/match-predictor/actions/workflows/ci.yml/badge.svg)](https://github.com/barrosw5/match-predictor/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab)
 ![XGBoost](https://img.shields.io/badge/Model-XGBoost-1c5cab)
 ![Next.js](https://img.shields.io/badge/Web-Next.js%20%2B%20TypeScript-0b0b0b)
@@ -11,7 +11,7 @@ An end-to-end machine-learning system that forecasts football matches in **21 Eu
 the three UEFA club competitions** (Champions, Europa and Conference League), retrains itself every day, and publishes
 the forecasts, together with a **public, tamper-proof track record of every prediction**, to a static website.
 
-**Live site:** https://barrosw5.github.io/football_match_predicter/
+**Live site:** https://barrosw5.github.io/match-predictor/
 
 ![Fixtures page](docs/screenshots/fixtures.png)
 
@@ -20,7 +20,7 @@ the forecasts, together with a **public, tamper-proof track record of every pred
 - **Fully automated.** A scheduled GitHub Action downloads new results and fixtures three times a day, retrains the model,
   scores finished matches, forecasts the next 7 days and redeploys the site. No server, no manual runs.
 - **Honest evaluation.** Forecasts are frozen at kick-off and stored in an append-only ledger
-  ([`predictions_ledger.csv`](https://github.com/barrosw5/football_match_predicter/blob/data/predictions_ledger.csv)
+  ([`predictions_ledger.csv`](https://github.com/barrosw5/match-predictor/blob/data/predictions_ledger.csv)
   on the `data` branch, updated by the bot). The *Track record* page shows how many matches the model
   got right in the last 7/30/90 days, by how much it missed the score, its calibration, and how it compares with the
   bookmakers, including where it loses.
@@ -28,6 +28,8 @@ the forecasts, together with a **public, tamper-proof track record of every pred
   information available before kick-off; a unit test changes a match's score and asserts its features don't move.
 - **Validated out of sample.** Walk-forward validation over 23,301 matches (2023/24 to 2025/26, leagues, cups and UEFA) matches the
   bookmakers' accuracy and clearly beats Elo-only and base-rate baselines (results below).
+- **Live scores.** While matches are played, the visitor's browser reads the score from ESPN and shows it next to
+  the forecast, refreshing every 30 seconds. It is display only: forecasts are made before kick-off and never see it.
 - **Model vs bookmakers, match by match.** Every fixture and result shows the model's pick next to the bookmakers'
   favourite; the track record counts who was right when they disagreed.
 - **Full score distribution.** Poisson goal models give the correct-score grid, expected goals, both-teams-to-score and
@@ -123,7 +125,7 @@ What this means:
 - "Value bets" (model probability × odds > 1.10) have historically **lost money**: when the model disagrees strongly
   with the market, the market is usually right. The site reports this openly instead of hiding it.
 
-The site's [Track record](https://barrosw5.github.io/football_match_predicter/performance/) page shows the last
+The site's [Track record](https://barrosw5.github.io/match-predictor/performance/) page shows the last
 7/30/90 days and the whole record: a week-by-week walk-forward backtest since 2023/24 (each week predicted by a model
 trained only on earlier matches) followed by the live forecasts, each labelled as such.
 
@@ -168,8 +170,8 @@ and explaining modelling decisions with charts.
 Requirements: Python 3.11+ and Node.js 20+.
 
 ```bash
-git clone https://github.com/barrosw5/football_match_predicter.git
-cd football_match_predicter
+git clone https://github.com/barrosw5/match-predictor.git
+cd match-predictor
 
 # Python pipeline
 python -m venv .venv

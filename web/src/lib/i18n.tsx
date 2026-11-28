@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { TeamLogo } from "@/components/team-logo";
+import type { Lang } from "@/lib/format";
 
 /*
  * Bilingual (English / Portuguese) static site.
@@ -12,7 +13,7 @@ import { TeamLogo } from "@/components/team-logo";
  * Strings that cannot hold markup (placeholders, <option>, SVG text) use `useLang()`.
  */
 
-export type Lang = "en" | "pt";
+export type { Lang };
 
 export function T({ en, pt }: { en: ReactNode; pt: ReactNode }) {
   return (
@@ -39,6 +40,13 @@ export function TBlock({ en, pt, className }: { en: ReactNode; pt: ReactNode; cl
       </div>
     </>
   );
+}
+
+/** A value formatted for both languages; plain text when they read the same. */
+export function L({ f }: { f: (lang: Lang) => string }) {
+  const en = f("en");
+  const pt = f("pt");
+  return en === pt ? <>{en}</> : <T en={en} pt={pt} />;
 }
 
 export function tr(lang: Lang, en: string, pt: string): string {
@@ -145,15 +153,27 @@ const formatters = {
   short: { weekday: "short", day: "numeric", month: "short", timeZone: TZ },
   dayMonth: { day: "numeric", month: "short", timeZone: TZ },
   full: { day: "numeric", month: "long", year: "numeric", timeZone: TZ },
+  monthYear: { month: "long", year: "numeric", timeZone: TZ },
   stamp: { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ, timeZoneName: "short" },
 } satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 export type DateKind = keyof typeof formatters;
 
+// Building an Intl formatter is expensive and lists format hundreds of dates: keep them.
+const cache = new Map<string, Intl.DateTimeFormat>();
+
+function formatter(kind: DateKind, lang: Lang) {
+  const id = `${kind}:${lang}`;
+  let f = cache.get(id);
+  if (!f) cache.set(id, (f = new Intl.DateTimeFormat(LOCALE[lang], formatters[kind])));
+  return f;
+}
+
 export function formatDate(iso: string, kind: DateKind, lang: Lang): string {
   if (!iso) return "–";
-  const text = new Intl.DateTimeFormat(LOCALE[lang], formatters[kind]).format(new Date(iso));
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  const text = formatter(kind, lang).format(new Date(iso));
+  // Months stay lower case in Portuguese when they sit inside a line.
+  return kind === "monthYear" ? text : text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** A date rendered in both languages. */

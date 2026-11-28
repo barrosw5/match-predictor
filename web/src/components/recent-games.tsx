@@ -1,14 +1,8 @@
+import { FILLED, RESULT_PT } from "@/lib/form";
 import { competitionLabel, LocalDate, T } from "@/lib/i18n";
 import type { FormGame } from "@/lib/types";
 
-import { RESULT_PT } from "./form-pills";
 import { TeamLogo } from "./team-logo";
-
-const BADGE: Record<FormGame["result"], string> = {
-  W: "bg-[var(--good)] text-white",
-  D: "bg-[var(--ink-3)] text-white",
-  L: "bg-[var(--bad)] text-white",
-};
 
 /** A team's last matches before this one, most recent first. */
 export function RecentGames({ team, logo, games }: { team: string; logo?: string | null; games?: FormGame[] }) {
@@ -17,7 +11,7 @@ export function RecentGames({ team, logo, games }: { team: string; logo?: string
   return (
     <div className="min-w-0">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-2 font-medium">
+        <span className="flex min-w-0 items-center gap-2 font-semibold">
           <TeamLogo id={logo} name={team} size={20} />
           <span className="truncate">{team}</span>
         </span>
@@ -32,22 +26,14 @@ export function RecentGames({ team, logo, games }: { team: string; logo?: string
           <T en="No previous matches in the data." pt="Sem jogos anteriores nos dados." />
         </p>
       ) : (
-        <ol className="divide-y divide-line rounded-xl border border-line">
+        <ol className="divide-y divide-line border-y border-line">
           {list.map((g, i) => (
-            <li
-              key={`${g.date}-${i}`}
-              className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 text-sm"
-            >
-              <span className="text-xs leading-4 text-ink-2">
+            <li key={`${g.date}-${i}`} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3 py-2 text-sm">
+              <span className="tnum text-xs text-ink-2">
                 <LocalDate iso={`${g.date}T12:00:00Z`} kind="dayMonth" />
-                {i === 0 && (
-                  <span className="block text-[10px] text-ink-3">
-                    <T en="latest" pt="mais recente" />
-                  </span>
-                )}
               </span>
               <span className="min-w-0">
-                <span className="flex min-w-0 items-center gap-1.5">
+                <span className="flex min-w-0 items-center gap-2">
                   <span className="shrink-0 text-xs text-ink-3">
                     <T en={g.home ? "vs" : "at"} pt={g.home ? "vs" : "em"} />
                   </span>
@@ -61,13 +47,11 @@ export function RecentGames({ team, logo, games }: { team: string; logo?: string
                   />
                 </span>
               </span>
-              <span className="flex items-center gap-2">
-                <span className="tnum font-semibold">
+              <span className="flex items-center gap-3">
+                <span className="figure text-lg">
                   {g.goalsFor}–{g.goalsAgainst}
                 </span>
-                <span
-                  className={`inline-flex h-5 w-5 items-center justify-center rounded-[4px] text-[11px] font-semibold ${BADGE[g.result]}`}
-                >
+                <span className={`inline-flex h-5 w-5 items-center justify-center rounded-[2px] text-[11px] font-semibold ${FILLED[g.result]}`}>
                   <T en={g.result} pt={RESULT_PT[g.result]} />
                 </span>
               </span>

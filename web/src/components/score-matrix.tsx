@@ -8,12 +8,11 @@ import { useLang } from "@/lib/use-lang";
 
 import { TeamLogo } from "./team-logo";
 
-/** Sequential single-hue ramp (light -> dark = unlikely -> likely). */
-function cellColor(p: number, max: number): string {
-  const steps = 7;
-  const t = max > 0 ? p / max : 0;
-  const idx = Math.min(steps, Math.max(0, Math.round(t * steps)));
-  return `var(--seq-${idx})`;
+/** Home wins, draws and away wins keep their colour; the likelier the score, the stronger. */
+function cellColor(h: number, a: number, p: number, max: number): string {
+  const hue = h > a ? "var(--home)" : h < a ? "var(--away)" : "var(--draw)";
+  const strength = max > 0 ? Math.round((p / max) * 100) : 0;
+  return `color-mix(in srgb, ${hue} ${strength}%, var(--surface-2))`;
 }
 
 type Cell = { h: number; a: number };
@@ -73,6 +72,7 @@ export function ScoreMatrix({
                 onHover={setHover}
                 home={home}
                 away={away}
+                lang={lang}
               />
             ))}
             <span />
@@ -89,7 +89,7 @@ export function ScoreMatrix({
         </div>
       </div>
       <figcaption className="tnum mt-3 min-h-5 text-sm" aria-live="polite">
-        <span className="font-semibold">{pct(matrix[active.h][active.a], 1)}</span>{" "}
+        <span className="font-semibold">{pct(matrix[active.h][active.a], 1, lang)}</span>{" "}
         <span className="text-ink-2">
           {tr(lang, "chance of", "de probabilidade de")} {home} {active.h} – {active.a} {away}
         </span>
@@ -106,7 +106,9 @@ function Row({
   onHover,
   home,
   away,
+  lang,
 }: {
+  lang: "en" | "pt";
   h: number;
   row: number[];
   max: number;
@@ -120,7 +122,7 @@ function Row({
       <span className="tnum flex items-center justify-end pr-1 text-xs text-ink-3">{h}</span>
       {row.map((p, a) => {
         const isActive = active.h === h && active.a === a;
-        const dark = p / max > 0.55;
+        const strong = p / max > 0.6 && h !== a;
         return (
           <button
             key={a}
@@ -129,13 +131,13 @@ function Row({
             onPointerLeave={() => onHover(null)}
             onFocus={() => onHover({ h, a })}
             onBlur={() => onHover(null)}
-            aria-label={`${home} ${h} – ${a} ${away}: ${pct(p, 1)}`}
-            className={`tnum flex aspect-[1.6] items-center justify-center rounded-sm text-[10px] sm:text-[11px] ${
+            aria-label={`${home} ${h} – ${a} ${away}: ${pct(p, 1, lang)}`}
+            className={`tnum flex aspect-[1.6] items-center justify-center text-[11px] ${
               isActive ? "outline-2 outline-offset-1 outline-ink" : ""
             }`}
-            style={{ background: cellColor(p, max), color: dark ? "var(--seq-on-high)" : "var(--ink)" }}
+            style={{ background: cellColor(h, a, p, max), color: strong ? "var(--seq-on-high)" : "var(--ink)" }}
           >
-            {p >= 0.0005 ? pct(p, 1) : ""}
+            {p >= 0.005 ? pct(p, p >= 0.0995 ? 0 : 1, lang) : ""}
           </button>
         );
       })}

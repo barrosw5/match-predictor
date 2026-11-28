@@ -1,4 +1,5 @@
-import { T } from "@/lib/i18n";
+import { money } from "@/lib/format";
+import { L, LocalDate, T } from "@/lib/i18n";
 
 /** Rating after every match over the last year (single series: no legend needed). */
 export function EloChart({ points }: { points: [string, number][] }) {
@@ -9,8 +10,8 @@ export function EloChart({ points }: { points: [string, number][] }) {
       </p>
     );
   const W = 640;
-  const H = 180;
-  const M = { top: 10, right: 10, bottom: 22, left: 40 };
+  const H = 200;
+  const M = { top: 20, right: 8, bottom: 22, left: 40 };
   const values = points.map((p) => p[1]);
   const min = Math.floor((Math.min(...values) - 10) / 25) * 25;
   const max = Math.ceil((Math.max(...values) + 10) / 25) * 25;
@@ -38,7 +39,7 @@ export function EloChart({ points }: { points: [string, number][] }) {
       {ticks.map((t) => (
         <g key={t}>
           <line x1={M.left} x2={W - M.right} y1={y(t)} y2={y(t)} stroke="var(--line)" />
-          <text x={M.left - 6} y={y(t)} dy="0.32em" textAnchor="end" className="tnum fill-[var(--ink-3)] text-[11px]">
+          <text x={M.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="tnum fill-[var(--ink-3)] text-[11px]">
             {Math.round(t)}
           </text>
         </g>
@@ -52,16 +53,16 @@ export function EloChart({ points }: { points: [string, number][] }) {
           </text>
         </g>
       ))}
-      <path d={path} pathLength={1} className="draw-line" fill="none" stroke="var(--home)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-      <circle className="fade-in [animation-delay:900ms]" cx={x(last[0])} cy={y(last[1])} r="4.5" fill="var(--home)" stroke="var(--surface)" strokeWidth="2" />
-      <text x={x(last[0]) - 8} y={y(last[1]) - 10} textAnchor="end" className="tnum fill-[var(--ink)] text-[12px] font-semibold">
-        {Math.round(last[1])}
+      <path d={path} pathLength={1} className="draw-line" fill="none" stroke="var(--ink)" strokeWidth="1.75" strokeLinejoin="round" />
+      <circle cx={x(last[0])} cy={y(last[1])} r="4" fill="var(--ink)" />
+      <text x={W - M.right} y={y(last[1]) - 12} textAnchor="end" className="tnum fill-[var(--ink)] text-[12px] font-semibold">
+        Elo {Math.round(last[1])}
       </text>
     </svg>
   );
 }
 
-/** Squad value snapshots (EUR millions) as columns, value on the last one. */
+/** Squad value snapshots (EUR millions) as columns: first, highest and latest are labelled. */
 export function ValueChart({ history }: { history: { date: string; value: number }[] }) {
   if (history.length === 0)
     return (
@@ -70,21 +71,32 @@ export function ValueChart({ history }: { history: { date: string; value: number
       </p>
     );
   const max = Math.max(...history.map((h) => h.value)) || 1;
+  const lastIndex = history.length - 1;
+  const peak = history.findIndex((h) => h.value === max);
+  // the peak label is dropped when it would collide with the first or last one
+  const labelled = new Set([0, lastIndex, ...(peak > 2 && peak < lastIndex - 2 ? [peak] : [])]);
   return (
     <div>
-      <div className="flex h-28 items-end gap-0.5">
+      <div className="flex h-44 items-end gap-1 border-b border-line pt-6">
         {history.map((h, i) => (
-          <div key={h.date} className="group relative flex h-full flex-1 items-end" title={`${h.date}: ${Math.round(h.value)} M€`}>
-            <div
-              className="grow-y w-full rounded-t-[4px]"
-              style={{ height: `${(h.value / max) * 100}%`, background: i === history.length - 1 ? "var(--home)" : "var(--seq-2)" }}
-            />
+
+          <div key={h.date} className="relative flex h-full flex-1 flex-col justify-end" title={`${h.date.slice(0, 7)}: €${Math.round(h.value)}m`}>
+            {/* a label is wider than its column: it clears the neighbour it overlaps */}
+            {labelled.has(i) && (
+              <span
+                className={`tnum absolute mb-1 whitespace-nowrap text-[11px] ${i === lastIndex ? "right-0 font-semibold text-ink" : "left-0 text-ink-3"}`}
+                style={{ bottom: `${(Math.max(h.value, history[i === lastIndex ? i - 1 : i + 1]?.value ?? 0) / max) * 100}%` }}
+              >
+                <L f={(l) => money(h.value, l)} />
+              </span>
+            )}
+            <div className={`grow-y w-full ${i === lastIndex ? "bg-rule" : "bg-draw"}`} style={{ height: `${(h.value / max) * 100}%` }} />
           </div>
         ))}
       </div>
-      <div className="tnum mt-1 flex justify-between text-[11px] text-ink-3">
-        <span>{history[0].date.slice(0, 7)}</span>
-        <span>{history[history.length - 1].date.slice(0, 7)}</span>
+      <div className="mt-2 flex justify-between text-[11px] text-ink-3">
+        <LocalDate iso={`${history[0].date.slice(0, 10)}T12:00:00Z`} kind="monthYear" />
+        <LocalDate iso={`${history[lastIndex].date.slice(0, 10)}T12:00:00Z`} kind="monthYear" />
       </div>
     </div>
   );
