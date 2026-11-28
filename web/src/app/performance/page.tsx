@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { PerformanceView } from "@/components/performance-view";
 import { getMeta, getPerformance } from "@/lib/data";
+import { PageTitle } from "@/components/ui";
 import { T } from "@/lib/i18n";
 
 export const metadata: Metadata = {
@@ -14,17 +15,12 @@ export default function PerformancePage() {
   const meta = getMeta();
   return (
     <>
-      <section className="py-8 md:py-10">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          <T en="AI track record" pt="Histórico da IA" />
-        </h1>
-        <p className="mt-3 max-w-2xl text-ink-2 text-pretty">
-          <T
+      <PageTitle title={<T en="AI track record" pt="Histórico da IA" />}>
+        <T
             en="Every forecast is stored before kick-off and scored after the final whistle. Nothing is deleted or edited afterwards. Matches decided in extra time or on penalties are left out, because the 90-minute score is not known."
             pt="Cada previsão é guardada antes do jogo começar e avaliada depois do apito final. Nada é apagado nem alterado depois. Jogos decididos no prolongamento ou nos penáltis ficam de fora, porque o resultado aos 90 minutos não é conhecido."
           />
-        </p>
-      </section>
+      </PageTitle>
       <PerformanceView perf={perf} valueEdge={meta.valueEdge} />
     </>
   );

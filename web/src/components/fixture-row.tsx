@@ -1,18 +1,23 @@
 import Link from "next/link";
+import { memo } from "react";
 
 import { formatTime, num, pct } from "@/lib/format";
-import { OutcomeName, T } from "@/lib/i18n";
-import type { Fixture, Team } from "@/lib/types";
+import { L, T } from "@/lib/i18n";
+import type { ListFixture, ListTeam } from "@/lib/types";
 
-import { CompetitionTag } from "./badges";
 import { FormPills } from "./form-pills";
 import { ProbabilityBar } from "./probability-bar";
 import { TeamLogo } from "./team-logo";
 
-export function FixtureRow({ fixture }: { fixture: Fixture }) {
-  const f = fixture;
+/** Shared by the rows and the column headings above them. */
+export const FIXTURE_COLUMNS = "md:grid-cols-[3rem_minmax(0,1fr)_minmax(0,20rem)_4.5rem] md:gap-x-6";
+
+export const FixtureRow = memo(function FixtureRow({ fixture: f }: { fixture: ListFixture }) {
   const likely = `${Math.floor(f.xg.home)}–${Math.floor(f.xg.away)}`;
-  const pickProb = f.pick === "H" ? f.probs.home : f.pick === "D" ? f.probs.draw : f.probs.away;
+  const market = f.market;
+  const marketName = market && (market.pick === "H" ? f.home.name : market.pick === "A" ? f.away.name : null);
+  const marketProb = market && market.probs[market.pick === "H" ? "home" : market.pick === "D" ? "draw" : "away"];
+  const disagrees = market && market.pick !== f.pick;
   const when =
     f.status === "awaiting_result" ? (
       <span className="text-xs text-ink-3">
@@ -22,77 +27,54 @@ export function FixtureRow({ fixture }: { fixture: Fixture }) {
       formatTime(f.kickoff)
     );
   return (
-    <li className="group/row">
-      <Link
-        href={`/match/${f.id}/`}
-        className="grid grid-cols-1 gap-y-3 px-4 py-3.5 transition-colors group-first/row:rounded-t-xl group-last/row:rounded-b-xl hover:bg-surface-2 active:bg-surface-2 md:grid-cols-[3.25rem_minmax(0,1.3fr)_minmax(0,1fr)_7rem] md:items-center md:gap-x-3"
-      >
-        <div className="tnum hidden text-sm text-ink-2 md:block">{when}</div>
+    <li className="relative border-t border-line">
+      <div className={`grid grid-cols-1 gap-y-3 py-3 ${FIXTURE_COLUMNS} md:items-center`}>
+        <div className="tnum text-xs text-ink-2 md:text-sm">{when}</div>
 
         <div className="min-w-0">
-          <div className="mb-1.5 flex items-center justify-between gap-3">
-            <CompetitionTag competition={f.competition} />
-            <span className="tnum shrink-0 text-sm text-ink-2 md:hidden">{when}</span>
-          </div>
           <TeamLine team={f.home} bold={f.pick === "H"} />
           <TeamLine team={f.away} bold={f.pick === "A"} />
         </div>
 
         <div className="min-w-0">
-          <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
-            <span className="shrink-0 text-xs text-ink-3">
-              <T en="Prediction" pt="Previsão" />
-            </span>
-            <span className="tnum min-w-0 truncate">
-              <span className="font-medium">
-                <OutcomeName outcome={f.pick} home={f.home.name} away={f.away.name} homeLogo={f.home.logo} awayLogo={f.away.logo} />
-              </span>{" "}
-              <span className="text-ink-2">{pct(pickProb)}</span>
-            </span>
-          </div>
           <ProbabilityBar probs={f.probs} pick={f.pick} />
-          {f.market && (
-            <div className="tnum mt-1.5 flex items-baseline justify-between gap-2 text-xs text-ink-2">
-              <span className="shrink-0 text-ink-3">
-                <T en="Bookmakers" pt="Casas de apostas" />
-              </span>
-              <span className="flex min-w-0 items-baseline gap-1.5">
-                <span className="min-w-0 truncate">
-                  <OutcomeName outcome={f.market.pick} home={f.home.name} away={f.away.name} homeLogo={f.home.logo} awayLogo={f.away.logo} />{" "}
-                  {pct(f.market.probs[f.market.pick === "H" ? "home" : f.market.pick === "D" ? "draw" : "away"])}
-                </span>
-                {f.market.pick !== f.pick && (
-                  <span className="shrink-0 rounded border border-line px-1 text-[10px] text-ink">
-                    <T en="disagree" pt="discordam" />
-                  </span>
-                )}
-              </span>
+          {market && (
+            <div className={`mt-1 truncate text-xs ${disagrees ? "font-medium text-ink" : "text-ink-3"}`}>
+              {disagrees ? <T en="Bookmakers disagree: " pt="Casas discordam: " /> : <T en="Bookmakers: " pt="Casas: " />}
+              {marketName ?? <T en="draw" pt="empate" />} <L f={(l) => pct(marketProb, 0, l)} />
             </div>
           )}
         </div>
 
-        <div className="tnum flex items-baseline gap-4 text-sm md:flex-col md:items-end md:gap-0.5">
-          <span className="text-xs text-ink-3">
+        <div className="flex items-baseline gap-3 md:flex-col md:items-end md:gap-1">
+          <span className="text-xs text-ink-3 md:hidden">
             <T en="Likely score" pt="Resultado provável" />
           </span>
-          <span className="font-semibold">{likely}</span>
-          <span className="text-xs text-ink-2">
-            xG {num(f.xg.home, 1)} – {num(f.xg.away, 1)}
+          <span className="figure text-2xl">{likely}</span>
+          <span className="tnum text-[11px] text-ink-3">
+            xG <L f={(l) => `${num(f.xg.home, 1, l)} · ${num(f.xg.away, 1, l)}`} />
           </span>
         </div>
-      </Link>
+      </div>
+      {/* The whole row opens the match; the form letters sit above the link to stay hoverable. */}
+      <Link
+        href={`/match/${f.id}/`}
+        prefetch={false}
+        className="absolute inset-0 transition-colors hover:bg-ink/[0.03] active:bg-ink/[0.06]"
+        aria-label={`${f.home.name} vs ${f.away.name}`}
+      />
     </li>
   );
-}
+});
 
-function TeamLine({ team, bold }: { team: Team; bold: boolean }) {
+function TeamLine({ team, bold }: { team: ListTeam; bold: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-0.5 leading-6">
+    <div className="flex h-7 items-center justify-between gap-3">
       <span className="flex min-w-0 items-center gap-2">
         <TeamLogo id={team.logo} name={team.name} size={20} />
         <span className={`truncate ${bold ? "font-semibold" : ""}`}>{team.name}</span>
       </span>
-      <span className="inline-flex shrink-0">
+      <span className="relative z-10 inline-flex shrink-0">
         <FormPills games={team.form} />
       </span>
     </div>

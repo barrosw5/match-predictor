@@ -31,7 +31,7 @@ export function PlayersView({ data, competitions }: { data: PlayersData; competi
           aria-label={tr(lang, "Competition", "Competição")}
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          className="rounded-lg border border-line bg-surface px-3 py-2 text-sm"
+          className="control"
         >
           {available.map((c) => (
             <option key={c.code} value={c.code}>
@@ -41,7 +41,7 @@ export function PlayersView({ data, competitions }: { data: PlayersData; competi
         </select>
         {comp.season && <span className="text-sm text-ink-3">{comp.season}</span>}
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
         <LeaderTable title={<T en="Top scorers" pt="Melhores marcadores" />} unit={tr(lang, "Goals", "Golos")} rows={comp.goals} lang={lang} />
         <LeaderTable title={<T en="Most assists" pt="Mais assistências" />} unit={tr(lang, "Assists", "Assist.")} rows={comp.assists} lang={lang} />
       </div>
@@ -67,11 +67,11 @@ function LeaderTable({
   lang: "en" | "pt";
 }) {
   return (
-    <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
-      <h2 className="font-semibold">{title}</h2>
+    <section className="min-w-0">
+      <h3 className="border-b-2 border-rule pb-2 font-semibold">{title}</h3>
       <table className="tnum mt-3 w-full text-sm">
         <thead>
-          <tr className="text-left text-xs text-ink-3">
+          <tr className="border-b border-line text-left text-xs text-ink-3">
             <th className="w-8 pb-2 font-normal">#</th>
             <th className="pb-2 font-normal">{tr(lang, "Player", "Jogador")}</th>
             <th className="pb-2 text-right font-normal">{tr(lang, "Matches", "Jogos")}</th>
@@ -83,22 +83,22 @@ function LeaderTable({
             const rank = i > 0 && rows[i - 1].value === r.value ? "" : i + 1;
             return (
               <tr key={`${r.name}-${i}`}>
-                <td className="py-1.5 text-ink-3">{rank}</td>
-                <td className="max-w-56 py-1.5">
+                <td className="figure py-2 text-lg">{rank}</td>
+                <td className="max-w-56 py-2">
                   {r.id ? (
-                    <Link href={`/player/?id=${r.id}`} className="block truncate font-medium hover:underline">
+                    <Link href={`/player/?id=${r.id}`} prefetch={false} className="block truncate font-semibold hover:underline">
                       {r.name}
                     </Link>
                   ) : (
                     <span className="block truncate font-medium">{r.name}</span>
                   )}
-                  <span className="flex items-center gap-1.5 text-xs text-ink-3">
+                  <span className="flex items-center gap-2 text-xs text-ink-3">
                     <TeamLogo id={r.teamLogo} name={r.team} size={14} />
                     <span className="truncate">{r.team}</span>
                   </span>
                 </td>
-                <td className="py-1.5 text-right text-ink-2">{r.matches ?? "–"}</td>
-                <td className="py-1.5 text-right font-semibold">{r.value}</td>
+                <td className="py-2 text-right text-ink-2">{r.matches ?? "–"}</td>
+                <td className="figure py-2 text-right text-lg">{r.value}</td>
               </tr>
             );
           })}

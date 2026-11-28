@@ -1,8 +1,12 @@
+"use client";
+
+import { useState } from "react";
+
+import { FILLED, RESULT_PT } from "@/lib/form";
 import { competitionLabel, formatDate, T } from "@/lib/i18n";
 import type { FormGame } from "@/lib/types";
 import { TeamLogo } from "./team-logo";
 
-export const RESULT_PT = { W: "V", D: "E", L: "D" } as const;
 const RESULT_WORD = {
   W: { en: "win", pt: "vitória" },
   D: { en: "draw", pt: "empate" },
@@ -10,17 +14,10 @@ const RESULT_WORD = {
 } as const;
 
 const OUTLINE: Record<FormGame["result"], string> = {
-  W: "border-line bg-surface text-good-ink",
-  D: "border-line bg-surface text-ink-3",
-  L: "border-line bg-surface text-bad-ink",
+  W: "text-good-ink",
+  D: "text-ink-3",
+  L: "text-bad-ink",
 };
-// The most recent match is filled, so the reading direction is obvious at a glance.
-const FILLED: Record<FormGame["result"], string> = {
-  W: "border-transparent bg-[var(--good)] text-white",
-  D: "border-transparent bg-[var(--ink-3)] text-white",
-  L: "border-transparent bg-[var(--bad)] text-white",
-};
-
 const noon = (date: string) => `${date}T12:00:00Z`;
 
 /** Text description of a match, e.g. "24 Nov · away vs Molde · 4-2 win". */
@@ -33,9 +30,11 @@ function describe(g: FormGame, lang: "en" | "pt"): string {
 
 /**
  * Last results as letters, oldest on the left and the latest (filled) on the right.
- * Hovering a letter shows the match: date, venue, opponent and score.
+ * Hovering a letter shows the match: date, venue, opponent and score. The tooltip is only
+ * built while hovered: a fixture list holds thousands of these letters.
  */
 export function FormPills({ games }: { games?: FormGame[] }) {
+  const [hover, setHover] = useState<number | null>(null);
   if (!games || games.length === 0)
     return (
       <span className="text-xs text-ink-3">
@@ -43,20 +42,20 @@ export function FormPills({ games }: { games?: FormGame[] }) {
       </span>
     );
   return (
-    <span className="inline-flex items-center gap-0.5">
+    <span className="inline-flex items-center" onPointerLeave={() => setHover(null)}>
       {games.map((g, i) => {
         const latest = i === games.length - 1;
         return (
-          <span key={`${g.date}-${i}`} className="group relative">
+          <span key={`${g.date}-${i}`} className="relative" onPointerEnter={() => setHover(i)}>
             <span
               aria-label={describe(g, "en")}
-              className={`inline-flex h-4 w-4 items-center justify-center rounded-[3px] border text-[10px] font-semibold ${
+              className={`inline-flex h-4 w-4 items-center justify-center rounded-[2px] text-[11px] font-semibold ${
                 latest ? FILLED[g.result] : OUTLINE[g.result]
               }`}
             >
               <T en={g.result} pt={RESULT_PT[g.result]} />
             </span>
-            <FormTooltip game={g} latest={latest} />
+            {hover === i && <FormTooltip game={g} latest={latest} />}
           </span>
         );
       })}
@@ -68,7 +67,7 @@ function FormTooltip({ game: g, latest }: { game: FormGame; latest: boolean }) {
   return (
     <span
       role="tooltip"
-      className="pop-in pointer-events-none absolute bottom-full right-0 z-30 mb-1.5 hidden w-max max-w-64 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-left text-xs font-normal shadow-md group-hover:block"
+      className="pop-in pointer-events-none absolute bottom-full right-0 z-30 mb-2 block w-max max-w-64 rounded border border-line bg-surface px-3 py-2 text-left text-xs font-normal shadow-md"
     >
       <span className="block text-ink-3">
         <T

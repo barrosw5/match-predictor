@@ -18,14 +18,14 @@ const EVENT_LABEL: Record<MatchEvent["type"], { en: string; pt: string }> = {
 };
 
 function EventMark({ type }: { type: MatchEvent["type"] }) {
-  if (type === "yellow") return <span className="h-3 w-2 shrink-0 rounded-[1px] bg-[#eda100]" aria-hidden="true" />;
+  if (type === "yellow") return <span className="h-3 w-2 shrink-0 rounded-[1px] bg-[var(--card)]" aria-hidden="true" />;
   if (type === "red") return <span className="h-3 w-2 shrink-0 rounded-[1px] bg-[var(--bad)]" aria-hidden="true" />;
   return <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-ink" aria-hidden="true" />;
 }
 
 function PlayerLink({ p }: { p: LineupPlayer }) {
   return p.id ? (
-    <Link href={`/player/?id=${p.id}`} className="truncate hover:underline">
+    <Link href={`/player/?id=${p.id}`} prefetch={false} className="truncate hover:underline">
       {p.name}
     </Link>
   ) : (
@@ -45,7 +45,7 @@ function Bench({ team, players }: { team: TeamInfo; players: LineupPlayer[] }) {
             <li key={`${p.name}-${i}`} className="flex items-center gap-2">
               <span className="tnum w-6 shrink-0 text-right text-xs text-ink-3">{p.jersey}</span>
               <PlayerLink p={p} />
-              <span className="shrink-0 text-[10px] text-ink-3">
+              <span className="shrink-0 text-[11px] text-ink-3">
                 <T en="came on" pt="entrou" />
               </span>
             </li>

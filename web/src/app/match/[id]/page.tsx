@@ -12,10 +12,11 @@ import { OddsCalculator } from "@/components/odds-calculator";
 import { ProbabilityBar } from "@/components/probability-bar";
 import { ScoreMatrix } from "@/components/score-matrix";
 import { TeamLogo } from "@/components/team-logo";
+import { Block, Figure } from "@/components/ui";
 import { getFixtures, getLineups, getMatchHistory, getMeta, getResults, getTeams } from "@/lib/data";
 import { teamSlug } from "@/lib/slug";
-import { formatTime, num, pct, signed } from "@/lib/format";
-import { LocalDate, OutcomeName, T } from "@/lib/i18n";
+import { formatTime, money, num, pct, signed } from "@/lib/format";
+import { L, LocalDate, OutcomeName, T } from "@/lib/i18n";
 import { goalMarkets, scoreMatrix, topScores } from "@/lib/poisson";
 import type { Fixture, FormGame, Outcome, Result, Team } from "@/lib/types";
 
@@ -46,7 +47,6 @@ export async function generateMetadata({ params }: PageProps<"/match/[id]">): Pr
 }
 
 const key = (o: Outcome) => (o === "H" ? "home" : o === "D" ? "draw" : "away");
-const card = "rounded-2xl border border-line bg-surface p-4 sm:p-6";
 
 export default async function MatchPage({ params }: PageProps<"/match/[id]">) {
   const { id } = await params;
@@ -80,7 +80,7 @@ export default async function MatchPage({ params }: PageProps<"/match/[id]">) {
       </Link>
 
       {/* ------------------------------------------------------------ header */}
-      <header className={`mt-4 ${card} sm:p-7`}>
+      <header className="block-rule mt-4">
         <div className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
           <CompetitionTag competition={match.competition} full />
           <span className="tnum">
@@ -90,11 +90,11 @@ export default async function MatchPage({ params }: PageProps<"/match/[id]">) {
           <SourceTag source={match.source} />
         </div>
 
-        <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4">
+        <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-6">
           <TeamBlock team={match.home} form={homeForm} align="left" />
           <div className="tnum max-w-[5.5rem] text-center sm:max-w-none">
             {result ? (
-              <div className="whitespace-nowrap text-3xl font-semibold tracking-tight sm:text-5xl">
+              <div className="figure whitespace-nowrap text-5xl sm:text-8xl">
                 {result.score.home}
                 <span className="px-1 text-ink-3 sm:px-2">–</span>
                 {result.score.away}
@@ -115,19 +115,17 @@ export default async function MatchPage({ params }: PageProps<"/match/[id]">) {
           <TeamBlock team={match.away} form={awayForm} align="right" />
         </div>
 
-        <div className="mt-7">
+        <div className="mt-8">
           <ProbabilityBar probs={match.probs} pick={match.pick} size="lg" names={names} />
         </div>
       </header>
 
       {/* ------------------------------------------- model vs bookmakers */}
-      <section className={`mt-4 ${card}`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">
-            {result ? <T en="How the forecast did" pt="Como correu a previsão" /> : <T en="Model vs bookmakers" pt="Modelo vs casas de apostas" />}
-          </h2>
-        </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <Block
+        className="mt-12"
+        title={result ? <T en="How the forecast did" pt="Como correu a previsão" /> : <T en="Model vs bookmakers" pt="Modelo vs casas de apostas" />}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
           <PickCard
             title={<T en="Model prediction" pt="Previsão do modelo" />}
             pick={outcome(match.pick)}
@@ -142,103 +140,102 @@ export default async function MatchPage({ params }: PageProps<"/match/[id]">) {
               verdict={result && result.marketCorrect !== null ? <Verdict correct={result.marketCorrect} /> : null}
             />
           ) : (
-            <div className="rounded-xl border border-dashed border-line p-4 text-sm text-ink-2">
+            <div className="border-l border-line pl-4 text-sm text-ink-2">
               <T en="No bookmaker odds for this match." pt="Sem odds das casas de apostas para este jogo." />
             </div>
           )}
         </div>
 
         {result && (
-          <dl className="tnum mt-5 grid gap-4 border-t border-line pt-4 text-sm sm:grid-cols-3">
-            <Fact
+          <dl className="mt-6 grid gap-4 border-t border-line pt-4 sm:grid-cols-3">
+            <Figure
+              size="md"
               label={<T en="Probability given to the real result" pt="Probabilidade dada ao resultado real" />}
-              value={pct(result.pActual)}
+              value={<L f={(l) => pct(result.pActual, 0, l)} />}
               detail={outcome(result.actual)}
             />
-            <Fact
+            <Figure
+              size="md"
               label={<T en="Likely score vs final" pt="Resultado provável vs final" />}
-              value={`${result.predScore.replace("-", "–")}  /  ${result.score.home}–${result.score.away}`}
+              value={`${result.predScore.replace("-", "–")} / ${result.score.home}–${result.score.away}`}
               detail={result.exactScore ? <T en="exact score" pt="resultado exato" /> : <T en="not exact" pt="não exato" />}
             />
-            <Fact
+            <Figure
+              size="md"
               label={<T en="Goal error" pt="Erro de golos" />}
-              value={num(result.goalError, 2)}
-              detail={`xG ${num(match.xg.home, 1)}–${num(match.xg.away, 1)}`}
+              value={<L f={(l) => num(result.goalError, 2, l)} />}
+              detail={<L f={(l) => `xG ${num(match.xg.home, 1, l)} · ${num(match.xg.away, 1, l)}`} />}
             />
           </dl>
         )}
 
         {match.odds && <MarketTable match={match} names={names} edge={meta.valueEdge} />}
-      </section>
+      </Block>
 
-      <section className={`mt-4 ${card}`}>
-        <h2 className="font-semibold">
-          <T en="Recent matches" pt="Últimos jogos" />
-        </h2>
-        <p className="mt-1 text-sm text-ink-2">
+      <Block
+        className="mt-12"
+        title={<T en="Recent matches" pt="Últimos jogos" />}
+        intro={
           <T
             en="Each team's last 5 matches before this one, most recent first. Scores from that team's side."
             pt="Os últimos 5 jogos de cada equipa antes deste, do mais recente para o mais antigo. Resultados do ponto de vista dessa equipa."
           />
-        </p>
-        <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
+        }
+      >
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
           <RecentGames team={match.home.name} logo={match.home.logo} games={homeForm} />
           <RecentGames team={match.away.name} logo={match.away.logo} games={awayForm} />
         </div>
-      </section>
+      </Block>
 
       {summary && (
-        <section className={`mt-4 ${card}`}>
-          <h2 className="mb-4 font-semibold">
-            <T en="Line-ups and key events" pt="Escalações e lances principais" />
-          </h2>
+        <Block className="mt-12" title={<T en="Line-ups and key events" pt="Escalações e lances principais" />}>
           <MatchLineups summary={summary} home={match.home} away={match.away} />
-        </section>
+        </Block>
       )}
 
       {lastXI && (
-        <section className={`mt-4 ${card}`}>
-          <h2 className="font-semibold">
-            <T en="Previous starting XI" pt="Último onze inicial" />
-          </h2>
-          <p className="mb-4 mt-1 text-sm text-ink-2">
+        <Block
+          className="mt-12"
+          title={<T en="Previous starting XI" pt="Último onze inicial" />}
+          intro={
             <T
               en="Who started each team's previous match. Confirmed line-ups are only published about an hour before kick-off, and injuries are not covered."
               pt="Quem foi titular no jogo anterior de cada equipa. As escalações oficiais só saem cerca de uma hora antes do jogo e as lesões não estão incluídas."
             />
-          </p>
+          }
+        >
           <LastStartingXI home={match.home} away={match.away} data={lastXI} />
-        </section>
+        </Block>
       )}
 
-      <section className={`mt-4 ${card}`}>
-        <h2 className="font-semibold">
-          <T en="Statistics" pt="Estatísticas" />
-        </h2>
-        <p className="mb-4 mt-1 text-sm text-ink-2">
+      <Block
+        className="mt-12"
+        title={<T en="Statistics" pt="Estatísticas" />}
+        intro={
           <T
             en="What the model expects for this match, and what both teams have been producing lately."
             pt="O que o modelo espera para este jogo e o que as duas equipas têm produzido nos últimos jogos."
           />
-        </p>
+        }
+      >
         <MatchStats
           home={{ name: match.home.name, logo: match.home.logo, games: homeHistory }}
           away={{ name: match.away.name, logo: match.away.logo, games: awayHistory }}
           expected={{ xgHome: match.xg.home, xgAway: match.xg.away, btts: markets.btts, over25: markets.over25 }}
         />
-      </section>
+      </Block>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <section className={card}>
-          <h2 className="font-semibold">
-            <T en="Correct score" pt="Resultado exato" />
-          </h2>
-          <p className="mt-1 text-sm text-ink-2">
-            <T en="Expected goals" pt="Golos esperados" /> <span className="tnum text-ink">{num(match.xg.home, 2)}</span> –{" "}
-            <span className="tnum text-ink">{num(match.xg.away, 2)}</span>.{" "}
-            <T en="Each cell is the chance of that exact score (%)." pt="Cada célula é a probabilidade desse resultado (%)." />
-          </p>
-          <div className="mt-4">
+      <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <Block
+          title={<T en="Correct score" pt="Resultado exato" />}
+          intro={
+            <T
+              en="Each cell is the chance of that exact score. Colour shows who wins it, strength how likely it is."
+              pt="Cada célula é a probabilidade desse resultado. A cor mostra quem ganha, a intensidade quão provável é."
+            />
+          }
+        >
             <ScoreMatrix
               matrix={matrix}
               home={match.home.name}
@@ -246,41 +243,35 @@ export default async function MatchPage({ params }: PageProps<"/match/[id]">) {
               homeLogo={match.home.logo}
               awayLogo={match.away.logo}
             />
-          </div>
-        </section>
+        </Block>
 
-        <div className="grid content-start gap-4">
-          <section className={card}>
-            <h2 className="font-semibold">
-              <T en="Most likely scores" pt="Resultados mais prováveis" />
-            </h2>
-            <ol className="tnum mt-3 space-y-2 text-sm">
+        <div className="grid min-w-0 content-start gap-12">
+          <Block title={<T en="Most likely scores" pt="Resultados mais prováveis" />}>
+            <ol className="tnum space-y-2 text-sm">
               {top.map((s, i) => (
                 <li key={i} className="grid grid-cols-[3rem_1fr_3.5rem] items-center gap-3">
-                  <span className="font-medium">
+                  <span className="figure text-lg">
                     {s.home}–{s.away}
                   </span>
-                  <span className="h-2 rounded-r-[4px] bg-[var(--seq-4)]" style={{ width: `${(s.p / top[0].p) * 100}%` }} />
-                  <span className="text-right text-ink-2">{pct(s.p, 1)}</span>
+                  <span
+                    className={`h-2 ${s.home > s.away ? "bg-home" : s.home < s.away ? "bg-away" : "bg-draw"}`}
+                    style={{ width: `${(s.p / top[0].p) * 100}%` }}
+                  />
+                  <span className="text-right text-ink-2">
+                    <L f={(l) => pct(s.p, 1, l)} />
+                  </span>
                 </li>
               ))}
             </ol>
-            <dl className="tnum mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm">
-              <Fact label={<T en="Both teams score" pt="Ambas marcam" />} value={pct(markets.btts)} />
-              <Fact label={<T en="Over 2.5 goals" pt="Mais de 2,5 golos" />} value={pct(markets.over25)} />
-            </dl>
-          </section>
+          </Block>
 
           {!settled && (
-            <section className={card}>
-              <h2 className="font-semibold">
-                <T en="Check your own odds" pt="Testa as tuas odds" />
-              </h2>
-              <p className="mb-4 mt-1 text-sm text-ink-2">
-                <T en="Type the decimal odds your bookmaker offers." pt="Escreve as odds decimais da tua casa de apostas." />
-              </p>
+            <Block
+              title={<T en="Check your own odds" pt="Testa as tuas odds" />}
+              intro={<T en="Type the decimal odds your bookmaker offers." pt="Escreve as odds decimais da tua casa de apostas." />}
+            >
               <OddsCalculator probs={match.probs} odds={match.odds} names={names} />
-            </section>
+            </Block>
           )}
         </div>
       </div>
@@ -293,14 +284,14 @@ function TeamBlock({ team, form, align }: { team: Team; form?: FormGame[]; align
   const hasPage = slug in getTeams();
   const identity = (
     <>
-      <TeamLogo id={team.logo} name={team.name} size={44} />
-      <span className="text-lg font-semibold leading-tight tracking-tight text-balance break-words sm:text-2xl">{team.name}</span>
+      <TeamLogo id={team.logo} name={team.name} size={56} />
+      <span className="display text-2xl text-balance break-words sm:text-4xl">{team.name}</span>
     </>
   );
   return (
     <div className={`flex min-w-0 flex-col gap-2 ${align === "right" ? "items-end text-right" : ""}`}>
       {hasPage ? (
-        <Link href={`/team/${slug}/`} className={`flex flex-col gap-2 hover:underline ${align === "right" ? "items-end" : ""}`}>
+        <Link href={`/team/${slug}/`} prefetch={false} className={`flex flex-col gap-2 hover:underline ${align === "right" ? "items-end" : ""}`}>
           {identity}
         </Link>
       ) : (
@@ -310,7 +301,7 @@ function TeamBlock({ team, form, align }: { team: Team; form?: FormGame[]; align
         {team.elo !== null && <span className="tnum">Elo {Math.round(team.elo)}</span>}
         {team.value != null && (
           <span className="tnum" title="Transfermarkt">
-            <T en="Squad" pt="Plantel" /> {team.value >= 1000 ? `${(team.value / 1000).toFixed(2)} B€` : `${Math.round(team.value)} M€`}
+            <T en="Squad" pt="Plantel" /> <L f={(l) => money(team.value, l)} />
           </span>
         )}
         {form && form.length > 0 && <FormPills games={form} />}
@@ -321,23 +312,15 @@ function TeamBlock({ team, form, align }: { team: Team; form?: FormGame[]; align
 
 function PickCard({ title, pick, prob, verdict }: { title: ReactNode; pick: ReactNode; prob: number; verdict: ReactNode }) {
   return (
-    <div className="rounded-xl border border-line p-4">
+    <div className="border-l border-line pl-4">
       <div className="flex items-center justify-between gap-2 text-xs text-ink-2">
         <span>{title}</span>
         {verdict}
       </div>
-      <div className="mt-1.5 text-lg font-semibold">{pick}</div>
-      <div className="tnum text-sm text-ink-2">{pct(prob)}</div>
-    </div>
-  );
-}
-
-function Fact({ label, value, detail }: { label: ReactNode; value: string; detail?: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs text-ink-2">{label}</dt>
-      <dd className="mt-0.5 whitespace-pre text-base font-semibold">{value}</dd>
-      {detail && <dd className="text-xs text-ink-2">{detail}</dd>}
+      <div className="mt-2 text-lg font-semibold">{pick}</div>
+      <div className="figure mt-1 text-4xl">
+        <L f={(l) => pct(prob, 0, l)} />
+      </div>
     </div>
   );
 }
@@ -355,7 +338,7 @@ function MarketTable({ match, names, edge }: { match: Fixture | Result; names: [
     ev: match.probs[k] * odds[k] - 1,
   }));
   return (
-    <div className="mt-5 border-t border-line pt-4">
+    <div className="mt-6 border-t border-line pt-4">
       <div className="overflow-x-auto">
         <table className="tnum w-full min-w-[28rem] text-sm">
           <thead>
@@ -381,13 +364,13 @@ function MarketTable({ match, names, edge }: { match: Fixture | Result; names: [
           <tbody className="divide-y divide-line">
             {rows.map((r) => (
               <tr key={r.k}>
-                <td className="max-w-40 truncate py-1.5">{r.label}</td>
-                <td className="py-1.5 text-right">{num(r.odds, 2)}</td>
-                <td className="py-1.5 text-right text-ink-2">{pct(r.implied)}</td>
-                <td className="py-1.5 text-right font-medium">{pct(r.model)}</td>
-                <td className="py-1.5 text-right text-ink-2">{signed((r.model - r.implied) * 100, 0, " pp")}</td>
-                <td className={`py-1.5 text-right ${r.ev > edge ? "font-medium text-good-ink" : "text-ink-2"}`}>
-                  {signed(r.ev * 100, 1, "%")}
+                <td className="max-w-40 truncate py-2">{r.label}</td>
+                <td className="py-2 text-right"><L f={(l) => num(r.odds, 2, l)} /></td>
+                <td className="py-2 text-right text-ink-2"><L f={(l) => pct(r.implied, 0, l)} /></td>
+                <td className="py-2 text-right font-semibold"><L f={(l) => pct(r.model, 0, l)} /></td>
+                <td className="py-2 text-right text-ink-2"><L f={(l) => signed((r.model - r.implied) * 100, 0, " pp", l)} /></td>
+                <td className={`py-2 text-right ${r.ev > edge ? "font-semibold text-good-ink" : "text-ink-2"}`}>
+                  <L f={(l) => signed(r.ev * 100, 1, "%", l)} />
                 </td>
               </tr>
             ))}
@@ -397,7 +380,7 @@ function MarketTable({ match, names, edge }: { match: Fixture | Result; names: [
       <p className="mt-3 text-xs leading-5 text-ink-2">
         <T
           en={`Odds: ${odds.source ?? "bookmaker"}. Bookmaker probabilities have their margin (${pct(total - 1, 1)}) removed. A value pick needs an expected value above ${pct(edge)}.`}
-          pt={`Odds: ${odds.source === "Market average" ? "média do mercado" : (odds.source ?? "casa de apostas")}. As probabilidades das casas estão sem a margem (${pct(total - 1, 1)}). Uma aposta de valor precisa de valor esperado acima de ${pct(edge)}.`}
+          pt={`Odds: ${odds.source === "Market average" ? "média do mercado" : (odds.source ?? "casa de apostas")}. As probabilidades das casas estão sem a margem (${pct(total - 1, 1, "pt")}). Uma aposta de valor precisa de valor esperado acima de ${pct(edge)}.`}
         />
       </p>
     </div>

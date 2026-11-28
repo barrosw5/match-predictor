@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
-import { tr } from "@/lib/i18n";
+import { money } from "@/lib/format";
+import { T, tr } from "@/lib/i18n";
 import type { PlayersTable as Data, TableRow } from "@/lib/types";
 import { useLang } from "@/lib/use-lang";
 
 import { CompetitionPicker, type PickerCompetition } from "./competition-picker";
 import { TeamLogo } from "./team-logo";
+import { Pager, Tabs } from "./ui";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const PAGE = 50;
@@ -48,16 +50,11 @@ function posGroup(pos: string | null): string {
   return "M";
 }
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
-
-const money = (v: number | null) => (v === null ? "–" : v >= 1 ? `${v % 1 === 0 ? v : v.toFixed(1)} M€` : `${Math.round(v * 1000)} k€`);
+const fold = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
 
 export function PlayersTable({ competitions }: { competitions: PickerCompetition[] }) {
   const lang = useLang();
@@ -65,6 +62,7 @@ export function PlayersTable({ competitions }: { competitions: PickerCompetition
   const [competition, setCompetition] = useState("P1");
   const [position, setPosition] = useState("");
   const [query, setQuery] = useState("");
+  const search = useDeferredValue(query);
   const [sort, setSort] = useState<{ key: Key; desc: boolean }>({ key: "goals", desc: true });
   const [page, setPage] = useState(0);
 
@@ -77,7 +75,8 @@ export function PlayersTable({ competitions }: { competitions: PickerCompetition
 
   const available = useMemo(() => competitions.filter((c) => data?.competitions[c.code]?.length), [competitions, data]);
 
-  const rows = useMemo(() => {
+  // The pool of players and their searchable text change with the competition, not per key.
+  const pool = useMemo(() => {
     if (!data) return [];
     let list: TableRow[];
     if (competition) list = data.competitions[competition] ?? [];
@@ -94,13 +93,21 @@ export function PlayersTable({ competitions }: { competitions: PickerCompetition
         }
       list = [...merged.values()];
     }
-    const q = query.trim().toLowerCase();
-    const filtered = list.filter(
-      (r) => (!position || posGroup(r.pos) === position) && (!q || r.name.toLowerCase().includes(q) || r.team.toLowerCase().includes(q)),
-    );
+    return list.map((row) => ({ row, text: fold(`${row.name}\n${row.team}`) }));
+  }, [data, competition]);
+
+  const sorted = useMemo(() => {
     const dir = sort.desc ? -1 : 1;
-    return filtered.sort((a, b) => ((a[sort.key] ?? -1) - (b[sort.key] ?? -1)) * dir || b.goals - a.goals || a.name.localeCompare(b.name));
-  }, [data, competition, position, query, sort]);
+    return [...pool].sort(
+      ({ row: a }, { row: b }) =>
+        ((a[sort.key] ?? -1) - (b[sort.key] ?? -1)) * dir || b.goals - a.goals || a.name.localeCompare(b.name),
+    );
+  }, [pool, sort]);
+
+  const rows = useMemo(() => {
+    const q = fold(search.trim());
+    return sorted.filter((p) => (!position || posGroup(p.row.pos) === position) && (!q || p.text.includes(q)));
+  }, [sorted, position, search]);
 
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const current = Math.min(page, pages - 1);
@@ -112,67 +119,63 @@ export function PlayersTable({ competitions }: { competitions: PickerCompetition
 
   return (
     <div className={data ? "" : "opacity-60"}>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <CompetitionPicker
+      <div className="mb-2 flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line">
+        <Tabs
+          label={tr(lang, "Position", "Posição")}
           className="w-full sm:w-auto"
-          competitions={available}
-          value={competition}
-          onChange={(c) => {
-            setCompetition(c);
+          options={POSITIONS.map((p) => ({ id: p.id, label: lang === "pt" ? p.pt : p.en }))}
+          value={position}
+          onChange={(p) => {
+            setPosition(p);
             setPage(0);
           }}
         />
-        <div role="group" className="flex rounded-lg border border-line bg-surface p-0.5">
-          {POSITIONS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              aria-pressed={position === p.id}
-              onClick={() => {
-                setPosition(p.id);
-                setPage(0);
-              }}
-              className={`rounded-md px-2.5 py-1.5 text-sm ${position === p.id ? "bg-surface-2 font-medium" : "text-ink-2 hover:text-ink"}`}
-            >
-              {lang === "pt" ? p.pt : p.en}
-            </button>
-          ))}
+        <div className="flex w-full flex-col gap-2 pb-3 sm:ml-auto sm:w-auto sm:flex-row sm:py-2">
+          <CompetitionPicker
+            className="w-full sm:w-auto"
+            competitions={available}
+            value={competition}
+            onChange={(c) => {
+              setCompetition(c);
+              setPage(0);
+            }}
+          />
+          <input
+            type="search"
+            aria-label={tr(lang, "Search a player or team", "Procurar jogador ou equipa")}
+            placeholder={tr(lang, "Search a player or team", "Procurar jogador ou equipa")}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(0);
+            }}
+            className="control w-full min-w-0 placeholder:text-ink-3 sm:w-64"
+          />
         </div>
-        <input
-          type="search"
-          aria-label={tr(lang, "Search a player or team", "Procurar jogador ou equipa")}
-          placeholder={tr(lang, "Search a player or team", "Procurar jogador ou equipa")}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setPage(0);
-          }}
-          className="w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2 text-sm placeholder:text-ink-3 sm:w-auto sm:max-w-64 sm:flex-1"
-        />
-        <span className="tnum ml-auto text-sm text-ink-3">
-          {rows.length} {tr(lang, "players", "jogadores")}
-          {data?.season ? ` · ${data.season}` : ""}
-        </span>
       </div>
+      <p className="tnum py-2 text-xs text-ink-3">
+        {rows.length} {tr(lang, "players", "jogadores")}
+        {data?.season ? ` · ${data.season}` : ""}
+      </p>
 
-      <div className="scroll-x rounded-xl border border-line bg-surface lg:overflow-visible">
+      <div className="scroll-x border-t-2 border-rule lg:overflow-visible">
         <table className="tnum w-full min-w-[46rem] text-sm lg:min-w-[60rem]">
-          <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-surface [&_th]:shadow-[inset_0_-1px_0_var(--line)] [&_th:first-child]:rounded-tl-xl [&_th:last-child]:rounded-tr-xl">
-            <tr className="text-xs text-ink-3">
-              <th className="hidden w-12 px-3 py-2.5 text-right font-normal sm:table-cell">#</th>
-              <th className="px-3 max-sm:left-0 max-sm:!z-20 py-2.5 text-left font-normal max-sm:shadow-[inset_-1px_-1px_0_var(--line)] sm:px-2">{tr(lang, "Player", "Jogador")}</th>
+          <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-bg [&_th]:shadow-[inset_0_-1px_0_var(--line)]">
+            <tr>
+              <th className="th hidden w-10 py-2 pr-2 text-right sm:table-cell">#</th>
+              <th className="th py-2 pr-3 text-left max-sm:left-0 max-sm:!z-20 sm:px-3">{tr(lang, "Player", "Jogador")}</th>
               {COLUMNS.map((c) => {
                 const active = sort.key === c.key;
                 return (
-                  <th key={c.key} className="px-1 py-2.5 text-right font-normal last:pr-4">
+                  <th key={c.key} className="th px-1 py-2 text-right last:pr-0" aria-sort={active ? (sort.desc ? "descending" : "ascending") : undefined}>
                     <button
                       type="button"
                       onClick={() => sortBy(c.key)}
                       title={c.title ? (lang === "pt" ? c.title[1] : c.title[0]) : undefined}
-                      className={`inline-flex items-center gap-1 rounded px-1 py-0.5 hover:text-ink ${active ? "font-medium text-ink" : ""}`}
+                      className={`inline-flex items-center gap-1 px-1 py-1 hover:text-ink ${active ? "font-semibold text-ink" : ""}`}
                     >
                       {lang === "pt" ? c.pt : c.en}
-                      <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" className={active ? "" : "opacity-30"}>
+                      <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" className={active ? "" : "invisible"}>
                         {active && !sort.desc ? <path d="M4 1 7 6H1z" fill="currentColor" /> : <path d="M4 7 1 2h6z" fill="currentColor" />}
                       </svg>
                     </button>
@@ -184,42 +187,35 @@ export function PlayersTable({ competitions }: { competitions: PickerCompetition
           <tbody className="divide-y divide-line">
             {!data && (
               <tr>
-                <td colSpan={COLUMNS.length + 2} className="px-4 py-6 text-ink-3">
+                <td colSpan={COLUMNS.length + 2} className="py-6 text-ink-3">
                   {tr(lang, "Loading…", "A carregar…")}
                 </td>
               </tr>
             )}
-            {shown.map((r, i) => (
+            {shown.map(({ row: r }, i) => (
               <tr key={r.id} className="group/p hover:bg-surface-2">
-                <td className="hidden px-3 py-2 text-right text-ink-3 sm:table-cell">{current * PAGE + i + 1}</td>
-                <td className="max-w-[9.5rem] px-3 py-2 max-sm:sticky max-sm:left-0 max-sm:z-[1] max-sm:bg-surface max-sm:shadow-[inset_-1px_0_0_var(--line)] max-sm:group-hover/p:bg-surface-2 sm:max-w-72 sm:px-2">
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span className="hidden h-8 w-8 shrink-0 items-center sm:flex justify-center rounded-full bg-surface-2 text-[11px] font-semibold text-ink-2">
-                      {initials(r.name)}
-                    </span>
-                    <span className="min-w-0">
-                      <Link href={`/player/?id=${r.id}`} className="block truncate font-medium hover:underline">
-                        {r.name}
+                <td className="hidden py-2 pr-2 text-right text-ink-3 sm:table-cell">{current * PAGE + i + 1}</td>
+                <td className="max-w-40 py-2 pr-3 max-sm:sticky max-sm:left-0 max-sm:z-[1] max-sm:bg-bg max-sm:shadow-[inset_-1px_0_0_var(--line)] max-sm:group-hover/p:bg-surface-2 sm:max-w-72 sm:px-3">
+                  <Link href={`/player/?id=${r.id}`} prefetch={false} className="block truncate font-semibold hover:underline">
+                    {r.name}
+                  </Link>
+                  <span className="flex items-center gap-2 text-xs text-ink-3">
+                    <TeamLogo id={r.teamLogo} name={r.team} size={16} />
+                    {r.teamSlug ? (
+                      <Link href={`/team/${r.teamSlug}/`} prefetch={false} className="truncate hover:underline">
+                        {r.team}
                       </Link>
-                      <span className="flex items-center gap-1.5 text-xs text-ink-3">
-                        <TeamLogo id={r.teamLogo} name={r.team} size={14} />
-                        {r.teamSlug ? (
-                          <Link href={`/team/${r.teamSlug}/`} className="truncate hover:underline">
-                            {r.team}
-                          </Link>
-                        ) : (
-                          <span className="truncate">{r.team}</span>
-                        )}
-                      </span>
-                    </span>
+                    ) : (
+                      <span className="truncate">{r.team}</span>
+                    )}
                   </span>
                 </td>
                 {COLUMNS.map((c) => (
                   <td
                     key={c.key}
-                    className={`whitespace-nowrap px-2 py-2 text-right last:pr-4 ${sort.key === c.key ? "font-semibold text-ink" : "text-ink-2"}`}
+                    className={`whitespace-nowrap px-2 py-2 text-right last:pr-0 ${sort.key === c.key ? "figure text-lg text-ink" : "text-ink-2"}`}
                   >
-                    {c.key === "value" ? money(r.value) : r[c.key]}
+                    {c.key === "value" ? money(r.value, lang) : r[c.key]}
                   </td>
                 ))}
               </tr>
@@ -227,7 +223,7 @@ export function PlayersTable({ competitions }: { competitions: PickerCompetition
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs text-ink-3">
+      <p className="mt-3 text-xs text-ink-3">
         {tr(
           lang,
           "Totals from the published line-ups of this season (main leagues and UEFA). Market values: Transfermarkt open data. Photos, minutes, dribbles or pass accuracy are not available from free sources.",
@@ -235,29 +231,7 @@ export function PlayersTable({ competitions }: { competitions: PickerCompetition
         )}
       </p>
 
-      {pages > 1 && (
-        <div className="mt-3 flex items-center justify-end gap-2 text-sm">
-          <button
-            type="button"
-            disabled={current === 0}
-            onClick={() => setPage(current - 1)}
-            className="rounded-md border border-line bg-surface px-3 py-1.5 disabled:opacity-40"
-          >
-            {tr(lang, "Previous", "Anterior")}
-          </button>
-          <span className="tnum text-ink-2">
-            {current + 1} / {pages}
-          </span>
-          <button
-            type="button"
-            disabled={current >= pages - 1}
-            onClick={() => setPage(current + 1)}
-            className="rounded-md border border-line bg-surface px-3 py-1.5 disabled:opacity-40"
-          >
-            {tr(lang, "Next", "Seguinte")}
-          </button>
-        </div>
-      )}
+      <Pager page={current} pages={pages} onPage={setPage} previous={<T en="Previous" pt="Anterior" />} next={<T en="Next" pt="Seguinte" />} />
     </div>
   );
 }

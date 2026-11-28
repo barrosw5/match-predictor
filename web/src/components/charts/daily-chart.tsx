@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { pct } from "@/lib/format";
+import { int, pct } from "@/lib/format";
 import { formatDate, tr } from "@/lib/i18n";
 import { useLang } from "@/lib/use-lang";
 
@@ -62,7 +62,7 @@ export function DailyChart({ days, unit = "day" }: { days: Day[]; unit?: "day" |
           <g key={t}>
             <line x1={M.left} x2={width - M.right} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth={1} />
             <text x={M.left - 6} y={y(t)} dy="0.32em" textAnchor="end" className="tnum fill-[var(--ink-3)] text-[11px]">
-              {t}
+              {int(t, lang)}
             </text>
           </g>
         ))}
@@ -77,12 +77,12 @@ export function DailyChart({ days, unit = "day" }: { days: Day[]; unit?: "day" |
             <g key={d.date} opacity={dim ? 0.45 : 1}>
               <g className="grow-y" style={{ animationDelay: `${i * 12}ms` }}>
                 {d.correct > 0 && (
-                  <path d={columnPath(x, yCorrect, barW, y(0) - yCorrect, missed === 0)} fill="var(--good)" />
+                  <path d={columnPath(x, yCorrect, barW, y(0) - yCorrect, missed === 0)} fill="var(--rule)" />
                 )}
                 {missed > 0 && (
                   <path
                     d={columnPath(x, yTotal, barW, Math.max(0, yCorrect - yTotal - (d.correct > 0 ? 2 : 0)), true)}
-                    fill="var(--bad)"
+                    fill="var(--draw)"
                   />
                 )}
               </g>
@@ -110,24 +110,24 @@ export function DailyChart({ days, unit = "day" }: { days: Day[]; unit?: "day" |
       </svg>
       {active && hover !== null && (
         <div
-          className="pointer-events-none absolute top-0 z-10 w-max rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-sm"
+          className="pointer-events-none absolute top-0 z-10 w-max rounded border border-line bg-surface px-3 py-2 text-xs shadow-md"
           style={{ left: Math.min(Math.max(0, M.left + band * hover + band / 2 - 70), width - 150) }}
         >
           <div className="text-ink-2">
             {unit === "month" ? monthLabel(active.date, lang, true) : formatDate(noon(active.date), "short", lang)}
           </div>
           <div className="tnum mt-1 flex items-center gap-2">
-            <span className="inline-block h-0.5 w-3 bg-[var(--good)]" />
+            <span className="inline-block h-2 w-2 bg-rule" />
             <strong className="font-semibold">{active.correct}</strong>{" "}
             <span className="text-ink-2">{tr(lang, "correct", "certos")}</span>
           </div>
           <div className="tnum flex items-center gap-2">
-            <span className="inline-block h-0.5 w-3 bg-[var(--bad)]" />
+            <span className="inline-block h-2 w-2 bg-draw" />
             <strong className="font-semibold">{active.n - active.correct}</strong>{" "}
             <span className="text-ink-2">{tr(lang, "missed", "errados")}</span>
           </div>
           <div className="tnum mt-1 text-ink-2">
-            {pct(active.correct / active.n)} {tr(lang, "accuracy", "de acerto")}
+            {pct(active.correct / active.n, 0, lang)} {tr(lang, "accuracy", "de acerto")}
           </div>
         </div>
       )}
@@ -138,7 +138,7 @@ export function DailyChart({ days, unit = "day" }: { days: Day[]; unit?: "day" |
 /** Column with 4px rounded data-end (top) and a square base. */
 function columnPath(x: number, top: number, w: number, h: number, roundTop: boolean): string {
   if (h <= 0) return "";
-  const r = roundTop ? Math.min(4, w / 2, h) : 0;
+  const r = roundTop ? Math.min(1, w / 2, h) : 0;
   return `M${x},${top + h} V${top + r} Q${x},${top} ${x + r},${top} H${x + w - r} Q${x + w},${top} ${x + w},${top + r} V${top + h} Z`;
 }
 

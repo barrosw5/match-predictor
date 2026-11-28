@@ -86,6 +86,13 @@ export interface Fixture extends ForecastBase {
   status: "upcoming" | "awaiting_result";
 }
 
+/** The parts of a fixture the home page list draws (kept small: it goes to the browser). */
+export type ListTeam = Pick<Team, "name" | "logo" | "form">;
+export type ListFixture = Pick<Fixture, "id" | "kickoff" | "status" | "competition" | "probs" | "xg" | "pick" | "market"> & {
+  home: ListTeam;
+  away: ListTeam;
+};
+
 export interface Result extends ForecastBase {
   score: { home: number; away: number };
   actual: Outcome;

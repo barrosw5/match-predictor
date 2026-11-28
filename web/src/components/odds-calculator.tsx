@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 
-import { pct, signed } from "@/lib/format";
-import { T } from "@/lib/i18n";
+import { num, pct, signed } from "@/lib/format";
+import { L, T } from "@/lib/i18n";
+import { useLang } from "@/lib/use-lang";
 import type { Odds, Probs } from "@/lib/types";
 
 const ROWS = [
@@ -17,11 +18,15 @@ const ROWS = [
  * EV = model probability x decimal odds - 1.
  */
 export function OddsCalculator({ probs, odds, names }: { probs: Probs; odds: Odds | null; names: [string, string] }) {
-  const [values, setValues] = useState<Record<string, string>>({
-    home: odds ? String(odds.home) : "",
-    draw: odds ? String(odds.draw) : "",
-    away: odds ? String(odds.away) : "",
-  });
+  const lang = useLang();
+  // What the reader typed; untouched fields show the published odds in their language.
+  const [typed, setValues] = useState<Record<string, string>>({});
+  const published = (key: "home" | "draw" | "away") => (odds ? String(odds[key]).replace(".", lang === "pt" ? "," : ".") : "");
+  const values = {
+    home: typed.home ?? published("home"),
+    draw: typed.draw ?? published("draw"),
+    away: typed.away ?? published("away"),
+  };
 
   return (
     <div>
@@ -50,13 +55,13 @@ export function OddsCalculator({ probs, odds, names }: { probs: Probs; odds: Odd
                 inputMode="decimal"
                 value={values[key]}
                 onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
-                placeholder="2.10"
-                className="tnum w-full rounded-md border border-line bg-surface px-2 py-1.5 text-right"
+                placeholder={lang === "pt" ? "2,10" : "2.10"}
+                className="control tnum w-full !px-2 text-right"
               />
               <span
                 className={`tnum text-right font-medium ${ev === null ? "text-ink-3" : ev > 0 ? "text-good-ink" : "text-ink-2"}`}
               >
-                {ev === null ? "–" : signed(ev * 100, 1, "%")}
+                <L f={(l) => (ev === null ? "–" : signed(ev * 100, 1, "%", l))} />
               </span>
             </div>
           );
@@ -67,8 +72,10 @@ export function OddsCalculator({ probs, odds, names }: { probs: Probs; odds: Odd
           en="Positive values mean the odds pay more than the model thinks the outcome is worth. Break-even odds:"
           pt="Valores positivos significam que as odds pagam mais do que o modelo acha que o resultado vale. Odds mínimas para compensar:"
         />{" "}
-        <span className="tnum">{ROWS.map(({ key }) => (1 / probs[key]).toFixed(2)).join(" / ")}</span> (
-        <T en="model" pt="modelo" /> {ROWS.map(({ key }) => pct(probs[key])).join(" / ")}).
+        <span className="tnum">
+          <L f={(l) => ROWS.map(({ key }) => num(1 / probs[key], 2, l)).join(" / ")} />
+        </span>{" "}
+        (<T en="model" pt="modelo" /> <L f={(l) => ROWS.map(({ key }) => pct(probs[key], 0, l)).join(" / ")} />).
       </p>
     </div>
   );

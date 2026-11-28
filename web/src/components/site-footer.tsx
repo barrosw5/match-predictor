@@ -4,7 +4,7 @@ const link = "underline decoration-line underline-offset-2 hover:text-ink";
 
 export function SiteFooter({ generatedAt }: { generatedAt: string }) {
   return (
-    <footer className="border-t border-line bg-surface text-sm text-ink-2">
+    <footer className="border-t-2 border-rule text-sm text-ink-2">
       <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p>
           <T en="Data updated" pt="Dados atualizados a" />{" "}
