@@ -35,6 +35,15 @@ const PER_DAY = 24;
 
 type Day = { key: string; list: ListFixture[] };
 
+/** One competition's matches within a day: how many there are and which are drawn. */
+type CompetitionDay = {
+  id: string;
+  competition: ListFixture["competition"];
+  total: number;
+  closed: boolean;
+  matches: ListFixture[];
+};
+
 const never = () => () => {};
 
 export function FixtureBrowser({ fixtures, exportedDay }: { fixtures: ListFixture[]; exportedDay: string }) {
@@ -160,6 +169,8 @@ const DayList = memo(function DayList({ days, filtering, today }: { days: Day[];
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [all, setAll] = useState<Record<string, boolean>>({});
   const [earlier, setEarlier] = useState(false);
+  // Competitions folded away, per day.
+  const [closed, setClosed] = useState<Record<string, boolean>>({});
   // Today, or the next day with matches; the last one when everything is in the past.
   const upcoming = days.findIndex((d) => d.key >= today);
   const first = upcoming < 0 ? days.length - 1 : upcoming;
@@ -171,7 +182,7 @@ const DayList = memo(function DayList({ days, filtering, today }: { days: Day[];
     list,
     // By default one day is drawn; while filtering, enough days to fill a screen.
     expanded: open[key] ?? (filtering ? index >= first && before[index] < PER_DAY : index === first),
-    shown: all[key] ? list : list.slice(0, PER_DAY),
+    ...byCompetition(key, list, closed, all[key] ? Infinity : PER_DAY),
   }));
 
   // Past days stay folded away so that today's matches come first.
@@ -182,7 +193,8 @@ const DayList = memo(function DayList({ days, filtering, today }: { days: Day[];
   const scores = useLiveScores(
     listed
       .filter((d) => d.expanded)
-      .flatMap((d) => d.shown)
+      .flatMap((d) => d.groups)
+      .flatMap((g) => g.matches)
       .filter((f) => !f.score)
       .map((f) => ({
         id: f.id,
@@ -212,7 +224,7 @@ const DayList = memo(function DayList({ days, filtering, today }: { days: Day[];
           )}
         </button>
       )}
-      {listed.map(({ key, list, expanded, shown }) => (
+      {listed.map(({ key, list, expanded, groups, cut }) => (
         <div key={key} className="block-rule mt-6 !pt-0">
           <h2>
             <button
@@ -227,15 +239,17 @@ const DayList = memo(function DayList({ days, filtering, today }: { days: Day[];
               <span className="tnum ml-auto text-xs text-ink-3">
                 <T en={count(list.length, "en")} pt={count(list.length, "pt")} />
               </span>
-              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className={expanded ? "rotate-180" : ""}>
-                <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-              </svg>
+              <Chevron open={expanded} />
             </button>
           </h2>
           {expanded && (
             <>
-              <Matches list={shown} scores={scores} />
-              {shown.length < list.length && (
+              <Matches
+                groups={groups}
+                scores={scores}
+                onToggle={(g) => setClosed((c) => ({ ...c, [g.id]: !g.closed }))}
+              />
+              {cut && (
                 <button type="button" className="control mt-3 w-full" onClick={() => setAll((a) => ({ ...a, [key]: true }))}>
                   <T en={`Show all ${list.length} matches`} pt={`Mostrar os ${list.length} jogos`} />
                 </button>
@@ -248,44 +262,106 @@ const DayList = memo(function DayList({ days, filtering, today }: { days: Day[];
   );
 });
 
-/** A day's matches under one heading per competition. */
-function Matches({ list, scores }: { list: ListFixture[]; scores: Record<string, LiveScore> }) {
-  const groups: ListFixture[][] = [];
+/**
+ * Splits a day (already sorted by competition) and shares out the matches to draw.
+ * Folded competitions take none of the limit, so folding one brings later ones into view.
+ */
+function byCompetition(day: string, list: ListFixture[], closed: Record<string, boolean>, limit: number) {
+  const all: ListFixture[][] = [];
   for (const f of list) {
-    const last = groups[groups.length - 1];
+    const last = all[all.length - 1];
     if (last && last[0].competition.code === f.competition.code) last.push(f);
-    else groups.push([f]);
+    else all.push([f]);
   }
+  const groups: CompetitionDay[] = [];
+  let left = limit;
+  let cut = false;
+  for (const matches of all) {
+    const { competition } = matches[0];
+    const id = `${day}|${competition.code}`;
+    const folded = !!closed[id];
+    if (!folded && left <= 0) {
+      cut = true;
+      break;
+    }
+    const drawn = folded ? [] : matches.slice(0, left);
+    left -= drawn.length;
+    if (!folded && drawn.length < matches.length) cut = true;
+    groups.push({ id, competition, total: matches.length, closed: folded, matches: drawn });
+  }
+  return { groups, cut };
+}
+
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className={`shrink-0 ${open ? "rotate-180" : ""}`}>
+      <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+/** A day's matches under one heading per competition; each heading folds its matches. */
+function Matches({
+  groups,
+  scores,
+  onToggle,
+}: {
+  groups: CompetitionDay[];
+  scores: Record<string, LiveScore>;
+  onToggle: (group: CompetitionDay) => void;
+}) {
   return (
     <>
-      {groups.map((matches) => {
-        const c = matches[0].competition;
+      {groups.map((group) => {
+        const { id, competition: c, total, closed, matches } = group;
         return (
-          <div key={c.code} className="mb-2">
-            <div className={`grid grid-cols-1 items-center rounded-sm bg-surface-2 px-2 py-2 ${FIXTURE_COLUMNS} md:px-0`}>
-              <h3 className="flex min-w-0 items-center gap-2 text-sm md:col-span-2 md:pl-2">
-                <CompetitionLogo src={c.logo} size={20} />
-                <span className="truncate font-semibold">
-                  <T en={competitionName(c.code, c.name, "en")} pt={competitionName(c.code, c.name, "pt")} />
-                </span>
-                {c.country !== "Europe" && (
-                  <span className="shrink-0 text-xs text-ink-3">
-                    <T en={countryName(c.country, "en")} pt={countryName(c.country, "pt")} />
+          <div key={id} className="mb-2">
+            <div
+              className={`relative grid grid-cols-1 items-center rounded-sm bg-surface-2 px-2 py-2 ${FIXTURE_COLUMNS} md:px-0`}
+            >
+              <h3 className="min-w-0 text-sm md:col-span-2 md:pl-2">
+                {/* the ::after stretches the click target over the whole bar */}
+                <button
+                  type="button"
+                  aria-expanded={!closed}
+                  onClick={() => onToggle(group)}
+                  className="flex w-full min-w-0 items-center gap-2 text-left after:absolute after:inset-0"
+                >
+                  <CompetitionLogo src={c.logo} size={20} />
+                  <span className="truncate font-semibold">
+                    <T en={competitionName(c.code, c.name, "en")} pt={competitionName(c.code, c.name, "pt")} />
                   </span>
-                )}
+                  {c.country !== "Europe" && (
+                    <span className="shrink-0 text-xs text-ink-3">
+                      <T en={countryName(c.country, "en")} pt={countryName(c.country, "pt")} />
+                    </span>
+                  )}
+                  <Chevron open={!closed} />
+                  {closed && (
+                    <span className="tnum ml-auto shrink-0 text-xs text-ink-3 md:ml-2">
+                      <T en={count(total, "en")} pt={count(total, "pt")} />
+                    </span>
+                  )}
+                </button>
               </h3>
-              <span className="th hidden md:block">
-                <T en="Model: home · draw · away" pt="Modelo: casa · empate · fora" />
-              </span>
-              <span className="th hidden pr-2 text-right leading-4 md:block">
-                <T en="Likely" pt="Provável" />
-              </span>
+              {!closed && (
+                <>
+                  <span className="th hidden md:block">
+                    <T en="Model: home · draw · away" pt="Modelo: casa · empate · fora" />
+                  </span>
+                  <span className="th hidden pr-2 text-right leading-4 md:block">
+                    <T en="Likely" pt="Provável" />
+                  </span>
+                </>
+              )}
             </div>
-            <ul>
-              {matches.map((f) => (
-                <FixtureRow key={f.id} fixture={f} live={scores[f.id]} />
-              ))}
-            </ul>
+            {!closed && (
+              <ul>
+                {matches.map((f) => (
+                  <FixtureRow key={f.id} fixture={f} live={scores[f.id]} />
+                ))}
+              </ul>
+            )}
           </div>
         );
       })}
