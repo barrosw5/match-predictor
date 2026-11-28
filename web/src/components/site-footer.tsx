@@ -20,7 +20,7 @@ export function SiteFooter({ generatedAt }: { generatedAt: string }) {
           </a>{" "}
           <T en="and" pt="e" /> ESPN
           <a
-            href="https://github.com/barrosw5/football_match_predicter"
+            href="https://github.com/barrosw5/match-predictor"
             aria-label="GitHub"
             title="GitHub"
             className="ml-3 inline-flex align-middle text-ink-2 hover:text-ink"
